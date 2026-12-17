@@ -69,8 +69,11 @@ class CoreMainScreenComposeTest {
             }
         }
 
-        // Modo limitado visible en inicio sin crashear
+        // Modo limitado visible en inicio sin crashear y conmutador Cuadrícula / Lista en Emuladores
         composeRule.onNodeWithText("Modo limitado activo", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Cuadrícula").assertIsDisplayed()
+        composeRule.onNodeWithText("Lista").performClick()
+        composeRule.onNodeWithText("Cuadrícula").performClick()
 
         // Navegar a BIOS / Keys y comprobar el aviso de solo lectura / cero fuga
         composeRule.onNodeWithText("BIOS / Keys").performClick()

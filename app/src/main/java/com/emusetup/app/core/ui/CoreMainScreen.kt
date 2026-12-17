@@ -574,6 +574,8 @@ private fun EmulatorsCatalogSection(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     // 0 = Todos, 1 = Instalados, 2 = Con actualización
     var filterMode by rememberSaveable { mutableIntStateOf(0) }
+    // true = Cuadrícula (actual por defecto), false = Lista detallada
+    var isGridView by rememberSaveable { mutableStateOf(true) }
 
     val filteredRows = remember(state.catalogRows, searchQuery, filterMode) {
         state.catalogRows.filter { row ->
@@ -640,10 +642,35 @@ private fun EmulatorsCatalogSection(
                         selected = state.includeOptionalEmulators,
                         onClick = { onIncludeOptionalChange(!state.includeOptionalEmulators) }
                     )
+                    // Selector de vista: Cuadrícula vs Lista detallada
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = EmuPalette.PillBg,
+                        border = BorderStroke(1.dp, EmuPalette.BorderSubtle)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ViewModeSegmentButton(
+                                label = stringResource(R.string.emulators_view_grid),
+                                icon = EmuIcons.Grid,
+                                selected = isGridView,
+                                onClick = { isGridView = true }
+                            )
+                            ViewModeSegmentButton(
+                                label = stringResource(R.string.emulators_view_list),
+                                icon = EmuIcons.ListView,
+                                selected = !isGridView,
+                                onClick = { isGridView = false }
+                            )
+                        }
+                    }
                 }
             }
 
-            if (chunkedRows.isEmpty()) {
+            if (filteredRows.isEmpty()) {
                 item {
                     DarkSectionCard {
                         Text(
@@ -653,7 +680,7 @@ private fun EmulatorsCatalogSection(
                         )
                     }
                 }
-            } else {
+            } else if (isGridView) {
                 items(chunkedRows) { rowPair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -673,6 +700,330 @@ private fun EmulatorsCatalogSection(
                         }
                         if (rowPair.size < columns) {
                             Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            } else {
+                items(filteredRows, key = { it.entry.id }) { row ->
+                    EmulatorDetailedListCard(
+                        row = row,
+                        onResolveRelease = onResolveRelease,
+                        onEnqueueDownload = onEnqueueDownload,
+                        onRequestIncompatibleDownload = onRequestIncompatibleDownload,
+                        onInstallVerifiedApk = onInstallVerifiedApk,
+                        onRequestUninstall = onRequestUninstall,
+                        onLaunchEmulator = onLaunchEmulator
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ViewModeSegmentButton(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) EmuPalette.AccentSelectedBg else Color.Transparent,
+        border = if (selected) BorderStroke(1.dp, EmuPalette.AccentBlue.copy(alpha = 0.5f)) else null,
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (selected) EmuPalette.AccentBlue else EmuPalette.TextSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) Color(0xFFD8E9FF) else EmuPalette.TextSecondary
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EmulatorDetailedListCard(
+    row: EmulatorCatalogRow,
+    onResolveRelease: (String, Boolean) -> Unit,
+    onEnqueueDownload: (String) -> Unit,
+    onRequestIncompatibleDownload: (String, String) -> Unit,
+    onInstallVerifiedApk: (String) -> Unit,
+    onRequestUninstall: (String, String) -> Unit,
+    onLaunchEmulator: (String) -> Unit
+) {
+    val avatarColor = remember(row.entry.id) { avatarTintFor(row.entry.id) }
+    val avatarLetter = remember(row.entry.name) { row.entry.name.firstOrNull()?.toString() ?: "E" }
+    val systemLabel = remember(row.entry.systemIds) { prettySystemName(row.entry.systemIds) }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = EmuPalette.CardBg,
+        border = BorderStroke(1.dp, EmuPalette.BorderSubtle),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Fila superior: Avatar + Nombre/Sistema + Nivel + Estado
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(avatarColor.first),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = avatarLetter,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = avatarColor.second
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = row.entry.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = EmuPalette.TextPrimary
+                        )
+                        Text(
+                            text = "$systemLabel · Evidencia (${row.entry.configTierEvidence.status}): ${row.entry.configTierEvidence.summary}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EmuPalette.TextSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(10.dp))
+
+                val isInstalled = row.installedRecord?.installed == true
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MetaPill("Nivel: ${row.entry.configTier}")
+                    val (pillBg, pillText, pillLabel) = when {
+                        isInstalled && row.showDownloadButton -> Triple(EmuPalette.AccentSelectedBg, EmuPalette.AccentBlue, "Actualización")
+                        isInstalled -> Triple(EmuPalette.BadgeGreenBg, EmuPalette.BadgeGreenText, "Instalada")
+                        else -> Triple(EmuPalette.PillBg, EmuPalette.TextSecondary, "No instalada")
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = pillBg,
+                        border = BorderStroke(1.dp, pillText.copy(alpha = 0.25f))
+                    ) {
+                        Text(
+                            text = pillLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = pillText,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            when (val vr = row.variantResolution) {
+                is VariantResolution.NoVariantForProfile -> {
+                    Text(
+                        "Sin variante para el perfil actual: ${vr.reason}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmuPalette.TextSecondary
+                    )
+                }
+
+                is VariantResolution.Selected -> {
+                    val inst = row.installedRecord
+                    val isInstalled = inst?.installed == true
+                    val referenceTag = row.resolvedVersionTag ?: vr.variant.source.pinnedVersion
+
+                    // Banda técnica detallada en formato lista
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = EmuPalette.InnerPanelBg,
+                        border = BorderStroke(1.dp, EmuPalette.BorderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Instalada: ${if (isInstalled) "${inst?.versionName ?: "?"} (code ${inst?.versionCode ?: "?"})" else "No instalada"}   |   Referencia: $referenceTag   |   Esquema: ${vr.variant.configSchemaVersion}",
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmuPalette.TextPrimary
+                            )
+                            Text(
+                                text = "Paquete: ${vr.variant.packageId}   |   Variante: ${vr.variant.variantId}   |   Proveedor: ${vr.variant.source.provider}${vr.variant.source.repo?.let { " ($it)" } ?: ""}",
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmuPalette.TextSecondary
+                            )
+                            row.resolvedDownloadUrl?.let { url ->
+                                Text(
+                                    text = "URL resuelta: $url",
+                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = EmuPalette.BadgeGreenText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (row.entry.sharedConfigTargetPaths.isNotEmpty()) {
+                                Text(
+                                    text = "Rutas compartidas: ${row.entry.sharedConfigTargetPaths.joinToString()}",
+                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = EmuPalette.TextSecondary
+                                )
+                            }
+                        }
+                    }
+
+                    row.versionCheck?.let { vc ->
+                        Text(
+                            text = vc.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = when (vc.status) {
+                                VersionCompatibilityStatus.UPDATE_INCOMPATIBLE_REQUIRES_WARNING -> EmuPalette.BadgeErrorText
+                                VersionCompatibilityStatus.UPDATE_AVAILABLE_COMPATIBLE -> EmuPalette.AccentBlue
+                                VersionCompatibilityStatus.UP_TO_DATE -> EmuPalette.BadgeGreenText
+                                VersionCompatibilityStatus.NOT_INSTALLED -> EmuPalette.TextSecondary
+                            }
+                        )
+                    }
+
+                    row.conflictEvaluation?.let { cf ->
+                        if (cf.requiresUninstallConfirmation) {
+                            Text(cf.explanation, style = MaterialTheme.typography.bodySmall, color = EmuPalette.BadgeErrorText)
+                        }
+                    }
+
+                    row.persistedState?.let { ps ->
+                        if (ps.status != "INSTALLED" && !ps.lastMessage.isNullOrBlank()) {
+                            Text(
+                                text = "Estado: ${ps.status} — ${ps.lastMessage}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (ps.status == "FAILED" || ps.status == "DOWNGRADE_BLOCKED") EmuPalette.BadgeErrorText else EmuPalette.TextSecondary
+                            )
+                        }
+                    }
+
+                    // Acciones en fila
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isInstalled) {
+                            Button(
+                                onClick = { onLaunchEmulator(vr.variant.packageId) },
+                                shape = RoundedCornerShape(24.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmuPalette.AccentBlue,
+                                    contentColor = EmuPalette.AccentBlueDarkText
+                                )
+                            ) {
+                                Icon(EmuIcons.OpenExternal, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Abrir", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        if (row.showDownloadButton) {
+                            Button(
+                                onClick = {
+                                    val vc = row.versionCheck
+                                    if (vc?.status == VersionCompatibilityStatus.UPDATE_INCOMPATIBLE_REQUIRES_WARNING) {
+                                        onRequestIncompatibleDownload(row.entry.id, vc.message)
+                                    } else {
+                                        onEnqueueDownload(row.entry.id)
+                                    }
+                                },
+                                shape = RoundedCornerShape(24.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmuPalette.AccentBlue,
+                                    contentColor = EmuPalette.AccentBlueDarkText
+                                )
+                            ) {
+                                Text(if (isInstalled) "Descargar actualización" else "Descargar", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        when (row.installButtonMode) {
+                            InstallButtonMode.INSTALL_NEW -> {
+                                Button(
+                                    onClick = { onInstallVerifiedApk(row.entry.id) },
+                                    shape = RoundedCornerShape(24.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = EmuPalette.BadgeGreenText,
+                                        contentColor = EmuPalette.AccentBlueDarkText
+                                    )
+                                ) { Text("Instalar APK", fontWeight = FontWeight.SemiBold) }
+                            }
+                            InstallButtonMode.REINSTALL_OR_REPAIR -> {
+                                OutlinedButton(
+                                    onClick = { onInstallVerifiedApk(row.entry.id) },
+                                    shape = RoundedCornerShape(24.dp),
+                                    border = BorderStroke(1.dp, EmuPalette.BorderStrong),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = EmuPalette.SecondaryButtonBg,
+                                        contentColor = EmuPalette.TextPrimary
+                                    )
+                                ) { Text("Reinstalar / Reparar") }
+                            }
+                            InstallButtonMode.NONE -> Unit
+                        }
+                        OutlinedButton(
+                            onClick = { onResolveRelease(row.entry.id, true) },
+                            shape = RoundedCornerShape(24.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                            border = BorderStroke(1.dp, EmuPalette.BorderStrong),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = EmuPalette.SecondaryButtonBg,
+                                contentColor = EmuPalette.TextPrimary
+                            )
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Buscar nueva (API)")
+                        }
+                        if (isInstalled && row.conflictEvaluation?.requiresUninstallConfirmation == true) {
+                            OutlinedButton(
+                                onClick = { onRequestUninstall(row.entry.id, vr.variant.packageId) },
+                                shape = RoundedCornerShape(24.dp),
+                                border = BorderStroke(1.dp, EmuPalette.BadgeErrorText.copy(alpha = 0.5f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = EmuPalette.BadgeErrorBg,
+                                    contentColor = EmuPalette.BadgeErrorText
+                                )
+                            ) { Text("Desinstalar (conflicto)") }
                         }
                     }
                 }

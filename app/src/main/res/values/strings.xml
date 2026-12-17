@@ -19,6 +19,8 @@
     <string name="settings_developer">Developer</string>
     <string name="settings_about">About</string>
     <string name="settings_about_version_tab">Versión</string>
+    <string name="emulators_view_grid">Cuadrícula</string>
+    <string name="emulators_view_list">Lista</string>
     <string name="bios_privacy_notice">Solo lectura en almacenamiento compartido. Emu Setup NO incluye, descarga ni enlaza BIOS, firmware ni keys. Nunca copia, sube, muestra ni registra en logs el contenido de prod.keys, title.keys, keys.txt ni aes_keys.txt.</string>
     <string name="self_update_beta_label">Opción Beta (incluir pre-releases de GitHub)</string>
     <string name="self_update_beta_desc">Actívalo para descargar versiones beta y pre-releases desde tu repositorio de GitHub.</string>

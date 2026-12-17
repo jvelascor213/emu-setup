@@ -102,6 +102,27 @@ object EmuIcons {
         }
     }
 
+    val Grid: ImageVector by lazy {
+        icon("Grid") {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4f, 4f); lineTo(10f, 4f); lineTo(10f, 10f); lineTo(4f, 10f); close()
+                moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f); lineTo(14f, 10f); close()
+                moveTo(4f, 14f); lineTo(10f, 14f); lineTo(10f, 20f); lineTo(4f, 20f); close()
+                moveTo(14f, 14f); lineTo(20f, 14f); lineTo(20f, 20f); lineTo(14f, 20f); close()
+            }
+        }
+    }
+
+    val ListView: ImageVector by lazy {
+        icon("ListView") {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(4f, 6.5f); lineTo(6f, 6.5f); moveTo(9.5f, 6.5f); lineTo(20f, 6.5f)
+                moveTo(4f, 12f); lineTo(6f, 12f); moveTo(9.5f, 12f); lineTo(20f, 12f)
+                moveTo(4f, 17.5f); lineTo(6f, 17.5f); moveTo(9.5f, 17.5f); lineTo(20f, 17.5f)
+            }
+        }
+    }
+
     private inline fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,
