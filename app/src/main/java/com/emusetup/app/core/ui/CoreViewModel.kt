@@ -7,9 +7,12 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import android.os.Environment
+import com.emusetup.app.core.config.AndroidTieredConfigApplier
 import com.emusetup.app.core.config.ConfigGeneratorService
 import com.emusetup.app.core.config.GeneratedConfigOutcome
 import com.emusetup.app.core.config.TemplateContext
+import com.emusetup.app.core.config.TieredExecutionReport
 import com.emusetup.app.core.data.EmulatorInstallStateDao
 import com.emusetup.app.core.data.EmulatorInstallStateEntity
 import com.emusetup.app.core.data.OperationLogEntity
@@ -87,6 +90,7 @@ data class CoreUiState(
     val storageEvaluation: StorageRootEvaluation? = null,
     val lastTreeBuildResult: TreeBuildResult? = null,
     val lastGeneratedConfigs: List<GeneratedConfigOutcome> = emptyList(),
+    val lastTieredReport: TieredExecutionReport? = null,
     val backups: List<BackupMetadata> = emptyList(),
     val operationLogs: List<OperationLogEntity> = emptyList(),
     val bannerMessage: String? = null,
@@ -101,6 +105,7 @@ class CoreViewModel @Inject constructor(
     private val appPackageInstaller: AppPackageInstaller,
     private val storageRootManager: StorageRootManager,
     private val configGeneratorService: ConfigGeneratorService,
+    private val tieredConfigApplier: AndroidTieredConfigApplier,
     private val installStateDao: EmulatorInstallStateDao,
     private val logger: OperationLogger
 ) : ViewModel() {
@@ -327,6 +332,75 @@ class CoreViewModel @Inject constructor(
                     lastGeneratedConfigs = outcomes,
                     backups = backups,
                     bannerMessage = summary
+                )
+            }
+        }
+    }
+
+    fun applyTieredConfiguration() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val state = _uiState.value
+            val manifest = state.loadedManifest?.manifest ?: return@launch
+            val resolvedProfile = state.resolvedProfile ?: return@launch
+
+            val hasStoragePerm = StorageAccessProbe.hasManageExternalStorage()
+            val eval = storageRootManager.evaluateCurrent()
+            val emuRoot = eval.emulationRootDir
+            if (hasStoragePerm && eval.activeVolume?.directoryPath != null) {
+                EmulationTreeBuilder.ensureStructure(File(eval.activeVolume.directoryPath))
+            }
+
+            val isDual = resolvedProfile.effectiveIsDualScreen
+            val build = DisplaySignalProbe.captureBuildInfo()
+            val primaryGamepad = InputDeviceProbe.captureInputDevices().firstOrNull { it.isGamepadOrJoystick }
+            val guid = primaryGamepad?.let { g ->
+                "000000000000" + g.productId.toString(16).padStart(4, '0') +
+                    "000000000000" + g.vendorId.toString(16).padStart(4, '0')
+            } ?: "00000000000000000000000000000000"
+
+            val effectiveEmuRootPath = emuRoot?.absolutePath ?: "/storage/emulated/0/Emulation"
+            val ctx = TemplateContext(
+                emuRoot = EmulationPaths.normalizePath(effectiveEmuRootPath),
+                sdUuid = eval.activeVolume?.uuid.orEmpty(),
+                deviceName = build.model.ifBlank { "Handheld" },
+                controllerName = primaryGamepad?.name ?: "Generic Gamepad",
+                controllerDescriptor = primaryGamepad?.descriptor.orEmpty(),
+                controllerGuid = guid,
+                isDualScreen = isDual,
+                extraVariables = mapOf(
+                    "AZAHAR_LAYOUT_OPTION" to if (isDual) "1" else "2",
+                    "AZAHAR_SECONDARY_LAYOUT" to if (isDual) "2" else "0"
+                )
+            )
+
+            val installedMap = InstalledEmulatorProbe.captureInstalledEmulators(appContext.packageManager)
+                .associateBy { it.id }
+
+            val primarySharedRoot = if (hasStoragePerm) Environment.getExternalStorageDirectory() else null
+
+            val report = tieredConfigApplier.execute(
+                manifest = manifest,
+                profile = resolvedProfile.profile,
+                isDualScreen = isDual,
+                includeOptional = state.includeOptionalEmulators,
+                useAzaharGooglePlay = state.useAzaharGooglePlay,
+                installedByEmulatorId = installedMap,
+                hasStoragePermission = hasStoragePerm,
+                emulationRoot = emuRoot,
+                primarySharedStorageRoot = primarySharedRoot,
+                templateContext = ctx
+            )
+
+            val summaryMsg = "Configuración por niveles completada: " +
+                "${report.autoConfiguredCount} AUTO, ${report.assistedReadyCount} ASISTIDO, ${report.manualRequiredCount} MANUAL."
+            logger.log("CONFIG", "SUCCESS", summaryMsg)
+
+            val updatedBackups = emuRoot?.let { ConfigBackupManager.listBackups(it) }.orEmpty()
+            _uiState.update {
+                it.copy(
+                    lastTieredReport = report,
+                    backups = updatedBackups,
+                    bannerMessage = summaryMsg
                 )
             }
         }

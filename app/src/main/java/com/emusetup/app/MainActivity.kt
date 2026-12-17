@@ -134,6 +134,11 @@ class MainActivity : ComponentActivity() {
                     onSelectVolume = { vol -> coreViewModel.selectStorageVolume(vol) },
                     onBuildEmulationTree = { coreViewModel.createOrVerifyEmulationTree() },
                     onGenerateStagedConfigs = { coreViewModel.generateStagedConfigTemplates() },
+                    onApplyTieredConfiguration = { coreViewModel.applyTieredConfiguration() },
+                    onCopyToClipboard = { label, text ->
+                        val cm = getSystemService(ClipboardManager::class.java)
+                        cm.setPrimaryClip(ClipData.newPlainText(label, text))
+                    },
                     onRestoreBackup = { meta -> coreViewModel.restoreBackup(meta) },
                     onExportLogs = { createLogsDocumentLauncher.launch("emu_setup_logs.txt") },
                     phase0Content = {

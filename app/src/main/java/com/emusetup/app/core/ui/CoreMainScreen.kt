@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.emusetup.app.R
+import com.emusetup.app.core.config.EmulatorExecutionStatus
+import com.emusetup.app.core.config.EmulatorTierSummary
 import com.emusetup.app.core.manifest.VariantResolution
 import com.emusetup.app.core.manifest.VersionCompatibilityStatus
 import com.emusetup.app.core.storage.BackupMetadata
@@ -72,6 +74,8 @@ fun CoreMainScreen(
     onSelectVolume: (StorageVolumeRecord) -> Unit,
     onBuildEmulationTree: () -> Unit,
     onGenerateStagedConfigs: () -> Unit,
+    onApplyTieredConfiguration: () -> Unit,
+    onCopyToClipboard: (label: String, text: String) -> Unit,
     onRestoreBackup: (BackupMetadata) -> Unit,
     onExportLogs: () -> Unit,
     phase0Content: @Composable () -> Unit
@@ -81,6 +85,7 @@ fun CoreMainScreen(
         stringResource(R.string.nav_home),
         stringResource(R.string.nav_emulators),
         stringResource(R.string.nav_folders),
+        stringResource(R.string.nav_summary),
         stringResource(R.string.nav_logs),
         stringResource(R.string.nav_diagnostics)
     )
@@ -175,7 +180,7 @@ fun CoreMainScreen(
                 }
             }
 
-            if (selectedSection == 4) {
+            if (selectedSection == 5) {
                 phase0Content()
                 return@Column
             }
@@ -238,7 +243,13 @@ fun CoreMainScreen(
                     onGenerateStagedConfigs = onGenerateStagedConfigs,
                     onRequestRestoreBackup = { pendingRestore = it }
                 )
-                3 -> OperationLogsSection(
+                3 -> TieredConfigSummarySection(
+                    state = state,
+                    onApplyTieredConfiguration = onApplyTieredConfiguration,
+                    onLaunchEmulator = onLaunchEmulator,
+                    onCopyToClipboard = onCopyToClipboard
+                )
+                4 -> OperationLogsSection(
                     state = state,
                     onExportLogs = onExportLogs
                 )
@@ -632,6 +643,180 @@ private fun FoldersTemplatesBackupsSection(
                     OutlinedButton(onClick = { onRequestRestoreBackup(backup) }) {
                         Text("Restaurar")
                     }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TieredConfigSummarySection(
+    state: CoreUiState,
+    onApplyTieredConfiguration: () -> Unit,
+    onLaunchEmulator: (String) -> Unit,
+    onCopyToClipboard: (String, String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Configuración por niveles (AUTO → ASISTIDO → MANUAL)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Aplica primero los emuladores AUTO en almacenamiento compartido, luego prepara los archivos y pasos de los ASISTIDO en Emulation/configs/, y muestra las rutas y valores exactos para los MANUAL. Nunca declara configurado lo que no pudo escribir y verificar.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Button(onClick = onApplyTieredConfiguration) {
+                        Text("Ejecutar configuración y generar resumen")
+                    }
+                    state.lastTieredReport?.let { rep ->
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Instalados: ${rep.installedCount}/${rep.entries.size}", style = MaterialTheme.typography.labelMedium)
+                            Text("AUTO: ${rep.autoConfiguredCount}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                            Text("ASISTIDO: ${rep.assistedReadyCount}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Text("MANUAL: ${rep.manualRequiredCount}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+                        }
+                    }
+                }
+            }
+        }
+
+        val report = state.lastTieredReport
+        if (report != null) {
+            items(report.entries, key = { it.emulatorId }) { item ->
+                TieredEmulatorSummaryCard(
+                    item = item,
+                    onLaunchEmulator = onLaunchEmulator,
+                    onCopyToClipboard = onCopyToClipboard
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TieredEmulatorSummaryCard(
+    item: EmulatorTierSummary,
+    onLaunchEmulator: (String) -> Unit,
+    onCopyToClipboard: (String, String) -> Unit
+) {
+    val badgeText = when (item.executionStatus) {
+        EmulatorExecutionStatus.CONFIGURED_AUTOMATICALLY -> "Configurado automáticamente"
+        EmulatorExecutionStatus.AUTO_PARTIAL_AND_ASSISTED_READY -> "AUTO (.opt) + Lista para importar"
+        EmulatorExecutionStatus.CONFIG_READY_TO_IMPORT -> "Config lista para importar"
+        EmulatorExecutionStatus.MANUAL_CONFIG_REQUIRED -> "Requiere configuración manual"
+        EmulatorExecutionStatus.NO_VARIANT_FOR_PROFILE -> "Sin variante para este perfil"
+        EmulatorExecutionStatus.SKIPPED_LIMITED_MODE -> "Omitido (modo limitado)"
+        EmulatorExecutionStatus.FAILED -> "Error (no configurado)"
+    }
+    val badgeColor = when (item.executionStatus) {
+        EmulatorExecutionStatus.CONFIGURED_AUTOMATICALLY -> MaterialTheme.colorScheme.secondary
+        EmulatorExecutionStatus.AUTO_PARTIAL_AND_ASSISTED_READY,
+        EmulatorExecutionStatus.CONFIG_READY_TO_IMPORT -> MaterialTheme.colorScheme.primary
+        EmulatorExecutionStatus.MANUAL_CONFIG_REQUIRED,
+        EmulatorExecutionStatus.SKIPPED_LIMITED_MODE -> MaterialTheme.colorScheme.tertiary
+        EmulatorExecutionStatus.FAILED -> MaterialTheme.colorScheme.error
+        EmulatorExecutionStatus.NO_VARIANT_FOR_PROFILE -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(item.emulatorName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${if (item.installed) "Instalado (v${item.installedVersionName ?: "?"})" else "No instalado"} · Nivel manifiesto: ${item.manifestTier}",
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                if (item.installed && item.packageId != null) {
+                    OutlinedButton(onClick = { onLaunchEmulator(item.packageId) }) {
+                        Text(stringResource(R.string.btn_open_emulator))
+                    }
+                }
+            }
+
+            Text(badgeText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = badgeColor)
+            Text(item.headline, style = MaterialTheme.typography.bodySmall)
+
+            if (item.verifiedWrittenFiles.isNotEmpty()) {
+                Text(
+                    "Archivos escritos y verificados (${item.verifiedWrittenFiles.size}):",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                item.verifiedWrittenFiles.take(4).forEach { path ->
+                    Text("• $path", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall)
+                }
+                if (item.verifiedWrittenFiles.size > 4) {
+                    Text("• ... (+${item.verifiedWrittenFiles.size - 4} archivos más)", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+
+            if (item.backupsCreated.isNotEmpty()) {
+                Text(
+                    "Backups creados en Emulation/backups/: ${item.backupsCreated.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+
+            if (item.assistedSteps.isNotEmpty()) {
+                Text("Pasos para importar:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                item.assistedSteps.forEach { step ->
+                    Text(step, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            if (item.manualValues.isNotEmpty()) {
+                Text("Valores y rutas exactas:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                item.manualValues.forEach { mv ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(mv.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                            Text(mv.value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = { onCopyToClipboard(mv.label, mv.value) }) {
+                            Text("Copiar")
+                        }
+                    }
+                }
+            }
+
+            Text(
+                "Pantalla externa (RF-09): ${item.layoutPlan.summary}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            item.layoutPlan.manualInstructions.forEach { instr ->
+                Text("  - $instr", style = MaterialTheme.typography.labelSmall)
+            }
+
+            item.privateDataNotice?.let { notice ->
+                Text(notice, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+            }
+
+            if (item.errors.isNotEmpty()) {
+                item.errors.forEach { err ->
+                    Text("Error: $err", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         }
