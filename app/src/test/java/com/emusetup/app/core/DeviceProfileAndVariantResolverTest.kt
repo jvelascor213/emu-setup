@@ -102,7 +102,9 @@ class DeviceProfileAndVariantResolverTest {
         val azVanilla = VariantResolver.resolve(azahar, dualProfile, useAltVariant = false) as VariantResolution.Selected
         val azPlay = VariantResolver.resolve(azahar, dualProfile, useAltVariant = true) as VariantResolution.Selected
         assertEquals("azahar_vanilla", azVanilla.variant.variantId)
+        assertEquals("org.azahar_emu.azahar", azVanilla.variant.packageId)
         assertEquals("azahar_googleplay", azPlay.variant.variantId)
+        assertEquals("io.github.lime3ds.android", azPlay.variant.packageId)
 
         val cemu = manifest.emulators.first { it.id == "cemu" }
         val cemuSingle = VariantResolver.resolve(cemu, singleProfile)

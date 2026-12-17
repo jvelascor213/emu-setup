@@ -80,7 +80,7 @@
       "variants": {
         "dual": {
           "variant_id": "azahar_vanilla",
-          "package_id": "io.github.lime3ds.android",
+          "package_id": "org.azahar_emu.azahar",
           "source": {
             "provider": "github_release",
             "repo": "azahar-emu/azahar",
@@ -106,7 +106,7 @@
             "asset_regex": "^azahar-android-googleplay-.*\\.apk$",
             "pinned_download_url": "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-android-googleplay-2127.1.1.apk",
             "expected_sha256": null,
-            "signing_cert_sha256": "14fe5a54d2c1cf160fa7239e105ea9ecc9f700ae2d7d2c86eee12e0c47a7a9b3"
+            "signing_cert_sha256": null
           },
           "config_schema_version": "azahar-ini-v1"
         },

@@ -133,9 +133,18 @@ class CoreViewModel @Inject constructor(
 
     private var latestInstallStates: Map<String, EmulatorInstallStateEntity> = emptyMap()
     private var resolvedUrlsCache: Map<String, Pair<String, String>> = emptyMap()
+    private var userManuallySetAzaharVariant: Boolean = false
 
     init {
-        _uiState.update { it.copy(allowBetaSelfUpdates = selfUpdateManager.isBetaChannelEnabled()) }
+        val pm = appContext.packageManager
+        val playInstalled = InstalledEmulatorProbe.inspectPackage(pm, "azahar", "Azahar", "io.github.lime3ds.android").installed
+        val vanillaInstalled = InstalledEmulatorProbe.inspectPackage(pm, "azahar", "Azahar", "org.azahar_emu.azahar").installed
+        _uiState.update {
+            it.copy(
+                allowBetaSelfUpdates = selfUpdateManager.isBetaChannelEnabled(),
+                useAzaharGooglePlay = playInstalled && !vanillaInstalled
+            )
+        }
         observeDatabase()
         observeInstallerBus()
         observeControllers()
@@ -621,6 +630,7 @@ class CoreViewModel @Inject constructor(
     }
 
     fun setUseAzaharGooglePlay(enabled: Boolean) {
+        userManuallySetAzaharVariant = true
         _uiState.update { it.copy(useAzaharGooglePlay = enabled) }
         rebuildCatalogRows()
     }
