@@ -131,6 +131,10 @@ class MainActivity : ComponentActivity() {
                         coreViewModel.confirmUninstallEmulator(emuId, pkgId)
                     },
                     onLaunchEmulator = { pkg -> launchPackage(pkg) },
+                    onSelectVolume = { vol -> coreViewModel.selectStorageVolume(vol) },
+                    onBuildEmulationTree = { coreViewModel.createOrVerifyEmulationTree() },
+                    onGenerateStagedConfigs = { coreViewModel.generateStagedConfigTemplates() },
+                    onRestoreBackup = { meta -> coreViewModel.restoreBackup(meta) },
                     onExportLogs = { createLogsDocumentLauncher.launch("emu_setup_logs.txt") },
                     phase0Content = {
                         Phase0Screen(

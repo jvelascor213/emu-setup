@@ -10,7 +10,7 @@ Aplicación Android genérica para *handhelds* de emulación (1 o 2 pantallas f�
 
 - [x] **FASE 0:** App de diagnóstico de viabilidad y captura real en AYN Thor ([Informe](docs/FASE_0_INFORME.md)).
 - [x] **FASE 1:** Núcleo (Hilt, Room, WorkManager, Ed25519, proveedores GitHub/Forgejo/Buildbot, descargador reanudable, verificación, `PackageInstaller`, registro sanitizado, detección con fixtures, 40/40 pruebas).
-- [ ] **FASE 2:** Estructura `Emulation/`, motor de plantillas, serializadores con *golden files*, backups/restauración.
+- [x] **FASE 2:** Estructura `Emulation/` (`StorageManager`, idempotente, manejo de microSD extraída/cambio UUID), motor de plantillas, 5 serializadores (INI, Qt-INI, XML, RetroArch CFG/OPT, JSON), validador de esquema, *golden files* y backups con timestamp/restauración.
 - [ ] **FASE 3:** Aplicación por niveles `AUTO`/`ASISTIDO`/`MANUAL` y pantalla de resumen.
 - [ ] **FASE 4:** Mandos (`InputManager` hot-plug y generación de bindings).
 - [ ] **FASE 5:** Verificador de BIOS/firmware/keys de solo lectura.

@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.emusetup.app.R
 import com.emusetup.app.core.manifest.VariantResolution
 import com.emusetup.app.core.manifest.VersionCompatibilityStatus
+import com.emusetup.app.core.storage.BackupMetadata
+import com.emusetup.app.core.storage.StorageRootStatus
+import com.emusetup.app.phase0.model.StorageVolumeRecord
 import com.emusetup.app.phase0.model.TriState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +69,10 @@ fun CoreMainScreen(
     onInstallVerifiedApk: (emulatorId: String) -> Unit,
     onConfirmUninstall: (emulatorId: String, packageId: String) -> Unit,
     onLaunchEmulator: (packageId: String) -> Unit,
+    onSelectVolume: (StorageVolumeRecord) -> Unit,
+    onBuildEmulationTree: () -> Unit,
+    onGenerateStagedConfigs: () -> Unit,
+    onRestoreBackup: (BackupMetadata) -> Unit,
     onExportLogs: () -> Unit,
     phase0Content: @Composable () -> Unit
 ) {
@@ -73,11 +80,36 @@ fun CoreMainScreen(
     val sections = listOf(
         stringResource(R.string.nav_home),
         stringResource(R.string.nav_emulators),
+        stringResource(R.string.nav_folders),
         stringResource(R.string.nav_logs),
         stringResource(R.string.nav_diagnostics)
     )
 
     var pendingUninstall by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var pendingRestore by remember { mutableStateOf<BackupMetadata?>(null) }
+
+    pendingRestore?.let { meta ->
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("Confirmar restauración de backup") },
+            text = {
+                Text("Se restaurará ${meta.backupId} sobre ${meta.originalPath} verificando su SHA-256. Si el archivo actual difiere, se creará un respaldo previo automáticamente.")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingRestore = null
+                    onRestoreBackup(meta)
+                }) {
+                    Text("Restaurar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestore = null }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
+    }
 
     pendingUninstall?.let { (emuId, pkgId) ->
         AlertDialog(
@@ -143,7 +175,7 @@ fun CoreMainScreen(
                 }
             }
 
-            if (selectedSection == 3) {
+            if (selectedSection == 4) {
                 phase0Content()
                 return@Column
             }
@@ -199,7 +231,14 @@ fun CoreMainScreen(
                     onRequestUninstall = { emuId, pkgId -> pendingUninstall = emuId to pkgId },
                     onLaunchEmulator = onLaunchEmulator
                 )
-                2 -> OperationLogsSection(
+                2 -> FoldersTemplatesBackupsSection(
+                    state = state,
+                    onSelectVolume = onSelectVolume,
+                    onBuildEmulationTree = onBuildEmulationTree,
+                    onGenerateStagedConfigs = onGenerateStagedConfigs,
+                    onRequestRestoreBackup = { pendingRestore = it }
+                )
+                3 -> OperationLogsSection(
                     state = state,
                     onExportLogs = onExportLogs
                 )
@@ -452,6 +491,146 @@ private fun EmulatorsCatalogSection(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FoldersTemplatesBackupsSection(
+    state: CoreUiState,
+    onSelectVolume: (StorageVolumeRecord) -> Unit,
+    onBuildEmulationTree: () -> Unit,
+    onGenerateStagedConfigs: () -> Unit,
+    onRequestRestoreBackup: (BackupMetadata) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("1. Raíz de almacenamiento Emulation/ (RF-07)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    val eval = state.storageEvaluation
+                    if (eval != null) {
+                        val color = when (eval.status) {
+                            StorageRootStatus.READY -> MaterialTheme.colorScheme.secondary
+                            StorageRootStatus.VOLUME_REMOVED, StorageRootStatus.VOLUME_UUID_CHANGED -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.tertiary
+                        }
+                        Text("Estado: ${eval.status}", style = MaterialTheme.typography.labelMedium, color = color)
+                        Text(eval.message, style = MaterialTheme.typography.bodySmall)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        state.availableVolumes.filter { it.directoryPath != null }.forEach { vol ->
+                            val selected = state.storageEvaluation?.savedChoice?.volumeRootPath == vol.directoryPath
+                            val freeGb = vol.availableBytes?.let { "%.1f GB libres".format(it / 1_073_741_824.0) } ?: ""
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onSelectVolume(vol) },
+                                label = {
+                                    Text("${vol.description} (${if (vol.isPrimary) "Interno" else "microSD"} · $freeGb)")
+                                }
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(
+                            enabled = state.storageEvaluation?.status == StorageRootStatus.READY,
+                            onClick = onBuildEmulationTree
+                        ) {
+                            Text("Crear / Verificar estructura Emulation/")
+                        }
+                        Button(
+                            enabled = state.storageEvaluation?.status == StorageRootStatus.READY,
+                            onClick = onGenerateStagedConfigs
+                        ) {
+                            Text("Generar plantillas validadas")
+                        }
+                    }
+                    state.lastTreeBuildResult?.let { tree ->
+                        Text(
+                            "Árbol: ${tree.createdDirs.size} creadas, ${tree.alreadyExistedDirs.size} existentes, ${tree.failedDirs.size} errores.",
+                            fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            }
+        }
+
+        if (state.lastGeneratedConfigs.isNotEmpty()) {
+            item {
+                Text(
+                    "2. Plantillas generadas y validadas (${state.lastGeneratedConfigs.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            items(state.lastGeneratedConfigs) { item ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            "${item.emulatorId} · ${item.relativePath} (${item.schemaVersion})",
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (item.succeeded) {
+                            Text(
+                                "OK${if (item.backupCreated != null) " · Backup creado: ${item.backupCreated.backupId}" else ""}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        } else {
+                            Text(
+                                "Error: ${item.errors.joinToString()}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("3. Backups con marca de tiempo (RF-12)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.backup_private_limit_notice), style = MaterialTheme.typography.bodySmall)
+                    Text("Backups detectados en Emulation/backups/: ${state.backups.size}", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+
+        items(state.backups, key = { it.backupId }) { backup ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(backup.backupId, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Origen: ${backup.originalPath}\nSHA-256: ${backup.sha256.take(16)}...",
+                            fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    OutlinedButton(onClick = { onRequestRestoreBackup(backup) }) {
+                        Text("Restaurar")
                     }
                 }
             }

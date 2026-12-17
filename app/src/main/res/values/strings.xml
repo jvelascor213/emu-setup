@@ -2,13 +2,15 @@
 <resources>
     <string name="app_name">Emu Setup</string>
     <string name="phase0_subtitle">Diagnóstico de viabilidad · Sin Shizuku · Sin ADB · Sin root</string>
-    <string name="core_subtitle">Fase 1 · Manifiesto Ed25519 · Proveedores · Verificación · Sin root</string>
+    <string name="core_subtitle">Fase 2 · Carpetas Emulation/ · Plantillas · Backups · Sin root</string>
 
-    <!-- Navegación principal Fase 1 -->
+    <!-- Navegación principal -->
     <string name="nav_home">Inicio</string>
     <string name="nav_emulators">Emuladores</string>
+    <string name="nav_folders">Carpetas y Backups</string>
     <string name="nav_logs">Registro</string>
     <string name="nav_diagnostics">Diagnóstico F0</string>
+    <string name="backup_private_limit_notice">Aviso (RF-12): Emu Setup solo respalda y restaura archivos en almacenamiento compartido. No es posible respaldar configuraciones dentro de Android/data ni /data/data.</string>
 
     <!-- Pestañas -->
     <string name="tab_storage">Almacenamiento</string>

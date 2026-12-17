@@ -7,6 +7,9 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.emusetup.app.core.config.ConfigGeneratorService
+import com.emusetup.app.core.config.GeneratedConfigOutcome
+import com.emusetup.app.core.config.TemplateContext
 import com.emusetup.app.core.data.EmulatorInstallStateDao
 import com.emusetup.app.core.data.EmulatorInstallStateEntity
 import com.emusetup.app.core.data.OperationLogEntity
@@ -25,11 +28,21 @@ import com.emusetup.app.core.manifest.VariantResolver
 import com.emusetup.app.core.manifest.VersionCompatibilityCheck
 import com.emusetup.app.core.manifest.VersionCompatibilityGuard
 import com.emusetup.app.core.providers.ReleaseProviderRegistry
+import com.emusetup.app.core.storage.BackupMetadata
+import com.emusetup.app.core.storage.ConfigBackupManager
+import com.emusetup.app.core.storage.EmulationPaths
+import com.emusetup.app.core.storage.EmulationTreeBuilder
+import com.emusetup.app.core.storage.RestoreResult
+import com.emusetup.app.core.storage.StorageRootEvaluation
+import com.emusetup.app.core.storage.StorageRootManager
+import com.emusetup.app.core.storage.TreeBuildResult
 import com.emusetup.app.core.worker.DownloadAndVerifyWorker
 import com.emusetup.app.phase0.model.InstalledPackageRecord
 import com.emusetup.app.phase0.model.PermissionsState
+import com.emusetup.app.phase0.model.StorageVolumeRecord
 import com.emusetup.app.phase0.model.TriState
 import com.emusetup.app.phase0.probe.DisplaySignalProbe
+import com.emusetup.app.phase0.probe.InputDeviceProbe
 import com.emusetup.app.phase0.probe.InstallConflictEvaluation
 import com.emusetup.app.phase0.probe.InstalledEmulatorProbe
 import com.emusetup.app.phase0.probe.PackageConflictEvaluator
@@ -70,6 +83,11 @@ data class CoreUiState(
     val useAzaharGooglePlay: Boolean = false,
     val includeOptionalEmulators: Boolean = false,
     val catalogRows: List<EmulatorCatalogRow> = emptyList(),
+    val availableVolumes: List<StorageVolumeRecord> = emptyList(),
+    val storageEvaluation: StorageRootEvaluation? = null,
+    val lastTreeBuildResult: TreeBuildResult? = null,
+    val lastGeneratedConfigs: List<GeneratedConfigOutcome> = emptyList(),
+    val backups: List<BackupMetadata> = emptyList(),
     val operationLogs: List<OperationLogEntity> = emptyList(),
     val bannerMessage: String? = null,
     val isBusy: Boolean = false
@@ -81,6 +99,8 @@ class CoreViewModel @Inject constructor(
     private val manifestRepository: ManifestRepository,
     private val releaseProviderRegistry: ReleaseProviderRegistry,
     private val appPackageInstaller: AppPackageInstaller,
+    private val storageRootManager: StorageRootManager,
+    private val configGeneratorService: ConfigGeneratorService,
     private val installStateDao: EmulatorInstallStateDao,
     private val logger: OperationLogger
 ) : ViewModel() {
@@ -98,6 +118,7 @@ class CoreViewModel @Inject constructor(
         observeDatabase()
         observeInstallerBus()
         refreshPermissionsAndManifest()
+        refreshStorageState()
     }
 
     private fun observeDatabase() {
@@ -192,6 +213,154 @@ class CoreViewModel @Inject constructor(
     fun refreshPermissionsOnly() {
         _uiState.update { it.copy(permissions = readPermissions()) }
         rebuildCatalogRows()
+        refreshStorageState()
+    }
+
+    fun refreshStorageState() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val vols = storageRootManager.listVolumes()
+            val eval = storageRootManager.evaluateCurrent()
+            val backups = eval.emulationRootDir?.let { ConfigBackupManager.listBackups(it) }.orEmpty()
+            _uiState.update {
+                it.copy(
+                    availableVolumes = vols,
+                    storageEvaluation = eval,
+                    backups = backups
+                )
+            }
+        }
+    }
+
+    fun selectStorageVolume(volume: StorageVolumeRecord) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { storageRootManager.saveChoice(volume) }
+                .onSuccess {
+                    val eval = storageRootManager.evaluateCurrent()
+                    val backups = eval.emulationRootDir?.let { ConfigBackupManager.listBackups(it) }.orEmpty()
+                    logger.log(
+                        category = "STORAGE",
+                        level = "INFO",
+                        message = "Raíz de almacenamiento seleccionada: ${volume.description} (primary=${volume.isPrimary}, removable=${volume.isRemovable})."
+                    )
+                    _uiState.update {
+                        it.copy(
+                            storageEvaluation = eval,
+                            backups = backups,
+                            bannerMessage = eval.message
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    logger.log("STORAGE", "ERROR", "No se pudo guardar volumen: ${err.message}")
+                    _uiState.update { it.copy(bannerMessage = "Error seleccionando volumen: ${err.message}") }
+                }
+        }
+    }
+
+    fun createOrVerifyEmulationTree() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val eval = storageRootManager.evaluateCurrent()
+            val activePath = eval.activeVolume?.directoryPath
+            if (activePath == null) {
+                logger.log("STORAGE", "WARN", eval.message)
+                _uiState.update { it.copy(storageEvaluation = eval, bannerMessage = eval.message) }
+                return@launch
+            }
+            val result = EmulationTreeBuilder.ensureStructure(File(activePath))
+            val level = if (result.isSuccess) "SUCCESS" else "WARN"
+            val summary = "Estructura Emulation/ verificada: ${result.createdDirs.size} creadas, ${result.alreadyExistedDirs.size} ya existían, ${result.failedDirs.size} errores."
+            logger.log("STORAGE", level, summary)
+            val backups = eval.emulationRootDir?.let { ConfigBackupManager.listBackups(it) }.orEmpty()
+            _uiState.update {
+                it.copy(
+                    storageEvaluation = eval,
+                    lastTreeBuildResult = result,
+                    backups = backups,
+                    bannerMessage = summary
+                )
+            }
+        }
+    }
+
+    fun generateStagedConfigTemplates() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val eval = storageRootManager.evaluateCurrent()
+            val emuRoot = eval.emulationRootDir
+            if (emuRoot == null) {
+                _uiState.update { it.copy(bannerMessage = eval.message) }
+                return@launch
+            }
+            // Asegura árbol primero (idempotente)
+            EmulationTreeBuilder.ensureStructure(File(eval.activeVolume!!.directoryPath!!))
+
+            val isDual = _uiState.value.resolvedProfile?.effectiveIsDualScreen == true
+            val build = DisplaySignalProbe.captureBuildInfo()
+            val primaryGamepad = InputDeviceProbe.captureInputDevices().firstOrNull { it.isGamepadOrJoystick }
+            val guid = primaryGamepad?.let { g ->
+                "000000000000" + g.productId.toString(16).padStart(4, '0') +
+                    "000000000000" + g.vendorId.toString(16).padStart(4, '0')
+            } ?: "00000000000000000000000000000000"
+
+            val ctx = TemplateContext(
+                emuRoot = EmulationPaths.normalizePath(emuRoot.absolutePath),
+                sdUuid = eval.activeVolume.uuid.orEmpty(),
+                deviceName = build.model.ifBlank { "Handheld" },
+                controllerName = primaryGamepad?.name ?: "Generic Gamepad",
+                controllerDescriptor = primaryGamepad?.descriptor.orEmpty(),
+                controllerGuid = guid,
+                isDualScreen = isDual,
+                extraVariables = mapOf(
+                    "AZAHAR_LAYOUT_OPTION" to if (isDual) "1" else "2",
+                    "AZAHAR_SECONDARY_LAYOUT" to if (isDual) "2" else "0"
+                )
+            )
+
+            val outcomes = configGeneratorService.generateAllStagedConfigs(emuRoot, ctx)
+            val okCount = outcomes.count { it.succeeded }
+            val backupCount = outcomes.count { it.backupCreated != null }
+            val failCount = outcomes.count { !it.succeeded }
+            val summary = "Plantillas generadas en Emulation/configs/: $okCount OK, $backupCount backups creados, $failCount errores."
+            logger.log("CONFIG", if (failCount == 0) "SUCCESS" else "WARN", summary)
+            val backups = ConfigBackupManager.listBackups(emuRoot)
+            _uiState.update {
+                it.copy(
+                    lastGeneratedConfigs = outcomes,
+                    backups = backups,
+                    bannerMessage = summary
+                )
+            }
+        }
+    }
+
+    fun restoreBackup(metadata: BackupMetadata) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val eval = storageRootManager.evaluateCurrent()
+            val emuRoot = eval.emulationRootDir
+            if (emuRoot == null) {
+                _uiState.update { it.copy(bannerMessage = eval.message) }
+                return@launch
+            }
+            when (val res = ConfigBackupManager.restoreBackup(emuRoot, metadata)) {
+                is RestoreResult.Restored -> {
+                    val msg = "Backup restaurado y verificado (${metadata.emulatorId}): ${File(res.originalPath).name}."
+                    logger.log("BACKUP", "SUCCESS", msg, metadata.emulatorId)
+                    _uiState.update {
+                        it.copy(
+                            backups = ConfigBackupManager.listBackups(emuRoot),
+                            bannerMessage = msg
+                        )
+                    }
+                }
+                is RestoreResult.BlockedPrivatePath -> {
+                    logger.log("BACKUP", "WARN", res.reason, metadata.emulatorId)
+                    _uiState.update { it.copy(bannerMessage = res.reason) }
+                }
+                is RestoreResult.Failed -> {
+                    logger.log("BACKUP", "ERROR", res.reason, metadata.emulatorId)
+                    _uiState.update { it.copy(bannerMessage = res.reason) }
+                }
+            }
+        }
     }
 
     fun setRemoteManifestUrl(url: String) {
