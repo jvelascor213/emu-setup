@@ -45,16 +45,20 @@ enum class DownloadFailureKind {
     HTTP_ERROR,
     NETWORK_INTERRUPTED,
     HASH_MISMATCH,
+    INSUFFICIENT_SPACE,
     IO_ERROR
 }
 
 /**
  * Descargador HTTP/HTTPS reanudable con verificación SHA-256 obligatoria antes de publicar el archivo final (RF-04).
  * Escribe en `<destino>.part` y solo promueve a `<destino>` si el archivo está íntegro.
+ * Comprueba espacio libre antes de descargar para evitar estado corrupto por disco lleno.
  */
 class ResumableDownloader(
     private val httpClient: OkHttpClient,
-    private val allowCleartextInTests: Boolean = false
+    private val allowCleartextInTests: Boolean = false,
+    private val minSafetyMarginBytes: Long = 16L * 1024L * 1024L,
+    private val usableSpaceProvider: (File) -> Long = { dir -> dir.usableSpace }
 ) {
 
     suspend fun download(
@@ -92,7 +96,7 @@ class ResumableDownloader(
 
         val reqBuilder = Request.Builder()
             .url(url)
-            .header("User-Agent", "EmuSetup/0.2.0")
+            .header("User-Agent", "EmuSetup/1.0.0")
         if (existingPartBytes > 0L) {
             reqBuilder.header("Range", "bytes=$existingPartBytes-")
         }
@@ -134,6 +138,18 @@ class ResumableDownloader(
 
                 val bodyLen = body.contentLength().takeIf { it >= 0L }
                 val totalExpectedBytes = bodyLen?.let { resumeOffset + it }
+
+                // Comprobación previa de espacio libre (RNF robustez: disco lleno no corrompe estado)
+                val targetDir = destinationFile.parentFile ?: destinationFile
+                val usableBytes = usableSpaceProvider(targetDir)
+                val remainingToWrite = bodyLen ?: 0L
+                if (usableBytes > 0L && remainingToWrite > 0L && usableBytes < (remainingToWrite + minSafetyMarginBytes)) {
+                    return@withContext DownloadResult.Failure(
+                        kind = DownloadFailureKind.INSUFFICIENT_SPACE,
+                        message = "Espacio insuficiente en disco: disponibles ${usableBytes / (1024 * 1024)} MB, " +
+                            "requeridos ${(remainingToWrite + minSafetyMarginBytes) / (1024 * 1024)} MB (incluye margen de seguridad)."
+                    )
+                }
 
                 var written = resumeOffset
                 body.byteStream().use { input ->

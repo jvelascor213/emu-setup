@@ -14,16 +14,18 @@ Aplicación Android genérica para *handhelds* de emulación (1 o 2 pantallas f�
 - [x] **FASE 3:** Aplicación estricta por niveles (`AUTO` → `ASISTIDO` → `MANUAL`) gobernada por manifiesto, layouts de pantalla externa (RF-09) y pantalla de resumen final con botones copiar/abrir.
 - [x] **FASE 4:** Mandos (`InputManager` hot-plug, pestaña **Mandos** con selección P1/P2 y generadores de bindings dinámicos para Azahar, Eden, Cemu y RetroArch con corrección `PA-06`).
 - [x] **FASE 5:** Verificador de BIOS/firmware/keys de solo lectura (7 sistemas mínimos, hashes citados de `libretro-database/dat/System.dat` y `docs.libretro.com`, validación sintáctica de keys con cero fuga a logs/UI y etiqueta explícita `"no verificable desde fuera de la app"` para rutas privadas).
-- [ ] **FASE 6:** Endurecimiento, autoactualización y documentación final.
+- [x] **FASE 6:** Endurecimiento (comprobación de espacio libre en disco, avisos RF-14 de actualizaciones incompatibles), autoactualización propia por GitHub Releases (`SHA-256` + certificado coincidente + `PackageInstaller`), pruebas de instrumentación (Room + Compose), checklist E2E en dispositivo y script de verificación de solo lectura.
 
 ## Compilación y pruebas locales
 
 Requisitos: JDK 17/21 y Android SDK (`platforms;android-34`).
 
 ```powershell
-# Generar keystores de prueba para :probe-dummy-app (solo desarrollo local)
-# Compilar APK debug y ejecutar todas las pruebas unitarias y MockWebServer
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+# Compilar APK debug, APK de instrumentación y ejecutar todas las pruebas unitarias y MockWebServer
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest
+
+# Verificar estructura Emulation/ generada (solo lectura en PC)
+.\tools\verify_emulation_tree.ps1 -EmulationRoot "D:\Emulation"
 ```
 
 ## Documentación
@@ -32,4 +34,6 @@ Requisitos: JDK 17/21 y Android SDK (`platforms;android-34`).
 - [Informe de Fase 0 (evidencia real AYN Thor)](docs/FASE_0_INFORME.md)
 - [Esquema JSON del manifiesto](docs/manifest.schema.json) y [ejemplo](docs/manifest.example.json)
 - [Matriz de trazabilidad RF → Pruebas](docs/MATRIZ_RF_PRUEBAS.md)
+- [Checklist E2E en dispositivo real](docs/CHECKLIST_E2E_DISPOSITIVO.md)
+- [Script de verificación de solo lectura](tools/verify_emulation_tree.ps1)
 - [Preguntas abiertas](docs/PREGUNTAS_ABIERTAS.md)

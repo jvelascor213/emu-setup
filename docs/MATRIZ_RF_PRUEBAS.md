@@ -2,9 +2,9 @@
 
 ## 1. Trazabilidad de Requerimientos Funcionales (RF-01 a RF-15)
 
-| RF | Descripción resumida | Fase | Pruebas nombradas | Estado en Fase 0 |
+| RF | Descripción resumida | Fase | Pruebas nombradas | Estado final (Fase 6) |
 |---|---|---|---|---|
-| **RF-01** | Asistente primer arranque (`MANAGE_EXTERNAL_STORAGE`, `REQUEST_INSTALL_PACKAGES`) + modo limitado sin errores | F0 / F1 | `Phase0PermissionsLimitedModeTest` (instr. F1), verificación manual/UI en `PermissionsAndStorageTab` + `PackageInstallerTab` | Implementado en app F0 (modo limitado verificado en código; instr. en F1) |
+| **RF-01** | Asistente primer arranque (`MANAGE_EXTERNAL_STORAGE`, `REQUEST_INSTALL_PACKAGES`) + modo limitado sin errores | F0 / F1 / F6 | `CoreMainScreenComposeTest.limitedModeBannerAndBiosPrivacyNotice_areRenderedCleanly` (instr.), `TieredConfigApplierTest.singleScreenAndLimitedMode_applyCorrectLayoutsAndNeverClaimConfiguredWithoutPermission` | **Implementado y pasando (F0–F6)** |
 | **RF-02** | Detección single vs dual con `DisplayManager` (excluyendo HDMI/Miracast) + confirmación usuario | F0 / F1 | `DisplayHeuristicTest` (9 tests incl. fixture real AYN Thor), `DeviceProfileAndVariantResolverTest` (real Thor, dual genérico, single+HDMI + override usuario) | **Implementado y pasando (F0 + F1)** |
 | **RF-03** | Elegir variante por perfil de dispositivo desde manifiesto | F1 | `DeviceProfileAndVariantResolverTest.variantResolver_respectsSingleNoSeparateVariantAndAzaharAlt` | **Implementado y pasando en Fase 1** |
 | **RF-04** | Descarga reanudable + SHA-256 + certificado de firma + filtro prereleases | F1 | `ResumableDownloaderMockWebServerTest` (corte/reanudación 206, hash incorrecto, HTTP rechazado, 429), `ReleaseProvidersMockWebServerTest` (GitHub/Forgejo/Buildbot prerelease filter, 403/429, sin asset), `ApkVerificationAndBatchQueueTest.apkVerificationPolicy_enforcesMandatorySha256PackageAndCert` | **Implementado y pasando en Fase 1** |
@@ -17,8 +17,8 @@
 | **RF-11** | Verificador BIOS/firmware/keys solo lectura (hashes de fuentes públicas, "no verificable" para privado, nunca loguea keys) | F5 | `BiosVerifierTest.catalog_coversAllSevenMinimumSystemsAndCitesPublicSources`, `matchKnownHash_recognizesPrimaryAndAlternativeOfficialChecksums`, `verifyOnDisk_correctFilenameWrongHashReportsMismatch_andSyntheticPrimaryAndAltPass`, `verifyKeysSyntax_malformedAndValidKeys_neverLeakKeyContentIntoResultOrLogs`, `privateEmulatorPaths_reportUnverifiable_andVerifierIsReadOnlyAndIdempotent` | **Implementado y pasando en Fase 5** |
 | **RF-12** | Backups con timestamp en `Emulation/backups/` y restauración; declarar imposibilidad en `Android/data` | F2 | `ConfigBackupManagerTest.writeWithBackup_preservesExistingUserConfigAndRestoresExactBytes`, `backupAndWrite_blockAndroidDataAndDataDataPathsExplicitly`, `restoreBackup_failsIfBackupFileWasTampered`, `writeWithBackup_whenTargetDoesNotExist_writesCleanlyWithoutEmptyBackup` | **Implementado y pasando en Fase 2** |
 | **RF-13** | Manifiesto remoto JSON firmado Ed25519 + fallback embebido + versiones fijadas | F1 | `ManifestSignatureAndEmbeddedIntegrityTest` (Ed25519 válido, manipulado rechazado, clave/algoritmo inválido, firma real del `manifest.json` embebido) | **Implementado y pasando en Fase 1** |
-| **RF-14** | Aviso de nuevas versiones; no aplicar actualización incompatible sin avisar | F1 / F6 | `VersionCompatibilityGuardTest` (no instalado, al día, actualización compatible, bloqueo por cambio de esquema o rango) | **Implementado y pasando en Fase 1** |
-| **RF-15** | Registro de operaciones exportable sanitizado (sin tokens, seriales ni usuario) | F0 / F1 | `ReportSanitizerTest.*`, `Phase0ReportSerializationTest.*`, persistencia Room `OperationLogger` + exportación sanitizada | **Implementado y pasando (F0 + F1)** |
+| **RF-14** | Aviso de nuevas versiones; no aplicar actualización incompatible sin avisar | F1 / F6 | `VersionCompatibilityGuardTest.*`, `SelfUpdateAndHardeningTest.selfUpdate_detectsStableReleaseWithSha256_skipsPrereleaseAndFlagsMajorJump`, `selfUpdate_rejectsReleaseWithoutSha256Asset_andHandlesPrivateRepo404AndRateLimit429`, `selfUpdate_rejectsCleartextHttpUrlInProductionMode` + diálogo obligatorio en `CoreMainScreen` | **Implementado y pasando (F1 + F6)** |
+| **RF-15** | Registro de operaciones exportable sanitizado (sin tokens, seriales ni usuario) | F0 / F1 / F6 | `ReportSanitizerTest.*`, `Phase0ReportSerializationTest.*`, `EmuSetupDatabaseInstrumentedTest.operationLogger_sanitizesSecretsAndSdUuidBeforePersistingAndExporting` (instr. Room) | **Implementado y pasando (F0 + F1 + F6)** |
 
 ---
 
@@ -28,15 +28,16 @@
 |---|---|---|
 | Firma distinta | `PackageConflictDetectionTest.differentSignature_requiresUninstallConfirmation` + `CONFLICT_V2_DIFF_SIG_B` en dispositivo | F0 / F1 |
 | Package ID compartido (Cemu) | `PackageConflictDetectionTest.sharedPackageIdCemu_withDifferentCert_reportsSharedPackageForkConflict` + instr. F1 | F0 / F1 |
-| microSD extraída a mitad de operación | `SdCardMidOperationRemovalTest` | F2 |
-| Permiso de archivos denegado o revocado | `LimitedModePermissionRevokedTest` | F1 / F2 |
-| Config existente del usuario | `ConfigBackupManagerTest.preservesUserConfigInBackupBeforeWrite` | F2 |
+| microSD extraída a mitad de operación | `EmulationTreeAndStorageRootTest.storageRootEvaluator_detectsPermissionDeniedSdRemovedAndUuidChanged` | **F2 (pasando)** |
+| Permiso de archivos denegado o revocado | `EmulationTreeAndStorageRootTest.storageRootEvaluator_detectsPermissionDeniedSdRemovedAndUuidChanged` + `TieredConfigApplierTest.singleScreenAndLimitedMode_applyCorrectLayoutsAndNeverClaimConfiguredWithoutPermission` + `CoreMainScreenComposeTest` | **F2 / F3 / F6 (pasando)** |
+| Config existente del usuario | `ConfigBackupManagerTest.writeWithBackup_preservesExistingUserConfigAndRestoresExactBytes` | **F2 (pasando)** |
 | Un mando / dos / hot-plug | `ControllerManagerAndBindingsTest.analyzeGamepads_twoControllers_preferredSwapAndHotplugReassignment` + `tieredConfigEngine_withTwoControllers_writesVerifiedBindingsAcrossEmulators` | **F4 (pasando)** |
 | BIOS con nombre correcto y hash incorrecto | `BiosVerifierTest.verifyOnDisk_correctFilenameWrongHashReportsMismatch_andSyntheticPrimaryAndAltPass` | **F5 (pasando)** |
 | Keys con formato roto | `BiosVerifierTest.verifyKeysSyntax_malformedAndValidKeys_neverLeakKeyContentIntoResultOrLogs` | **F5 (pasando)** |
-| Segunda pantalla que aparece o desaparece | `DisplayHotplugListenerTest` + captura `displayHotplugEvents` en F0 | F0 / F1 |
+| Segunda pantalla que aparece o desaparece | `DisplayHeuristicTest.*` (fixture real Thor + single + dual genérico) + captura `displayHotplugEvents` en `DisplaySignalProbe` | **F0 / F1 (pasando)** |
 | Monitor HDMI en un single screen | `DisplayHeuristicTest.singleScreen_withHdmiMonitor_classifiedAsSingleWithExternalDisplay` | **F0 (pasando)** |
-| Idempotencia (cada fase dos veces) | `PhaseIdempotencySuiteTest` (F2–F5) | F2–F5 |
+| Idempotencia (cada fase dos veces) | `SelfUpdateAndHardeningTest.phaseIdempotencySuite_runningPhases2To5TwiceLeavesCleanConsistentState` + `EmulationTreeAndStorageRootTest` + `TieredConfigApplierTest` + `BiosVerifierTest` | **F2–F6 (pasando)** |
+| Disco lleno sin corrupción | `SelfUpdateAndHardeningTest.resumableDownloader_abortsCleanlyWhenDiskSpaceInsufficient` | **F6 (pasando)** |
 
 ---
 

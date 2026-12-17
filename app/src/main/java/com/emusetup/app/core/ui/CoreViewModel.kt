@@ -43,6 +43,10 @@ import com.emusetup.app.core.storage.RestoreResult
 import com.emusetup.app.core.storage.StorageRootEvaluation
 import com.emusetup.app.core.storage.StorageRootManager
 import com.emusetup.app.core.storage.TreeBuildResult
+import com.emusetup.app.core.update.AndroidSelfUpdateManager
+import com.emusetup.app.core.update.SelfUpdateCheckResult
+import com.emusetup.app.core.update.SelfUpdateDownloadOutcome
+import com.emusetup.app.core.update.SelfUpdateReleaseInfo
 import com.emusetup.app.core.worker.DownloadAndVerifyWorker
 import com.emusetup.app.phase0.model.InstalledPackageRecord
 import com.emusetup.app.phase0.model.PermissionsState
@@ -97,6 +101,8 @@ data class CoreUiState(
     val lastTieredReport: TieredExecutionReport? = null,
     val controllerState: ControllerRegistryState = ControllerRegistryState(),
     val biosReport: BiosVerificationReport? = null,
+    val selfUpdateCheck: SelfUpdateCheckResult? = null,
+    val selfUpdateRepoUrlInput: String = "https://api.github.com/repos/jvelascor213/emu-setup/releases?per_page=10",
     val backups: List<BackupMetadata> = emptyList(),
     val operationLogs: List<OperationLogEntity> = emptyList(),
     val bannerMessage: String? = null,
@@ -114,6 +120,7 @@ class CoreViewModel @Inject constructor(
     private val tieredConfigApplier: AndroidTieredConfigApplier,
     private val controllerManager: ControllerManager,
     private val biosVerifier: AndroidBiosVerifier,
+    private val selfUpdateManager: AndroidSelfUpdateManager,
     private val installStateDao: EmulatorInstallStateDao,
     private val logger: OperationLogger
 ) : ViewModel() {
@@ -502,6 +509,70 @@ class CoreViewModel @Inject constructor(
                     isBusy = false,
                     bannerMessage = safeSummary
                 )
+            }
+        }
+    }
+
+    fun setSelfUpdateRepoUrl(url: String) {
+        _uiState.update { it.copy(selfUpdateRepoUrlInput = url) }
+    }
+
+    fun checkSelfUpdate() {
+        viewModelScope.launch(Dispatchers.IO) {
+            selfUpdateManager.cleanupOrphanedCacheFiles()
+            val url = _uiState.value.selfUpdateRepoUrlInput.trim()
+                .ifBlank { selfUpdateManager.defaultReleasesApiUrl() }
+            _uiState.update { it.copy(isBusy = true, bannerMessage = "Comprobando actualizaciones de Emu Setup...") }
+            val result = selfUpdateManager.checkForUpdate(url)
+            val msg = when (result) {
+                is SelfUpdateCheckResult.UpToDate ->
+                    "Emu Setup está actualizado (v${result.currentVersion}, último release ${result.latestTag})."
+                is SelfUpdateCheckResult.UpdateAvailable ->
+                    "Nueva versión disponible: ${result.release.tagName} (actual v${result.currentVersion})."
+                is SelfUpdateCheckResult.PrivateOrNoPublicRelease -> result.message
+                is SelfUpdateCheckResult.Error -> result.message
+            }
+            logger.log("SELF_UPDATE", "INFO", msg)
+            _uiState.update {
+                it.copy(
+                    selfUpdateCheck = result,
+                    isBusy = false,
+                    bannerMessage = msg
+                )
+            }
+        }
+    }
+
+    fun downloadAndInstallSelfUpdate(release: SelfUpdateReleaseInfo) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!appPackageInstaller.canRequestPackageInstalls()) {
+                val msg = "Concede REQUEST_INSTALL_PACKAGES antes de instalar la actualización de Emu Setup."
+                _uiState.update { it.copy(bannerMessage = msg) }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true, bannerMessage = "Descargando y verificando ${release.apkName}...") }
+            when (val outcome = selfUpdateManager.downloadAndVerifyUpdate(release)) {
+                is SelfUpdateDownloadOutcome.ReadyToInstall -> {
+                    logger.log(
+                        "SELF_UPDATE",
+                        "SUCCESS",
+                        "APK ${release.apkName} verificado (SHA-256 + certificado coincidente). Abriendo PackageInstaller."
+                    )
+                    val launch = selfUpdateManager.launchVerifiedSelfInstall(
+                        apkFile = outcome.apkFile,
+                        expectedSha256 = outcome.sha256Hex,
+                        expectedCertSha256 = outcome.certSha256
+                    )
+                    val msg = launch.fold(
+                        onSuccess = { "Sesión PackageInstaller abierta para actualizar a ${release.tagName} (confirma en pantalla)." },
+                        onFailure = { "Error abriendo PackageInstaller: ${it.message}" }
+                    )
+                    _uiState.update { it.copy(isBusy = false, bannerMessage = msg) }
+                }
+                is SelfUpdateDownloadOutcome.Blocked -> {
+                    logger.log("SELF_UPDATE", "ERROR", outcome.reason)
+                    _uiState.update { it.copy(isBusy = false, bannerMessage = outcome.reason) }
+                }
             }
         }
     }

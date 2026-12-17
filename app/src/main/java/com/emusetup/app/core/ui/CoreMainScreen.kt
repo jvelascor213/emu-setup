@@ -53,6 +53,8 @@ import com.emusetup.app.core.manifest.VariantResolution
 import com.emusetup.app.core.manifest.VersionCompatibilityStatus
 import com.emusetup.app.core.storage.BackupMetadata
 import com.emusetup.app.core.storage.StorageRootStatus
+import com.emusetup.app.core.update.SelfUpdateCheckResult
+import com.emusetup.app.core.update.SelfUpdateReleaseInfo
 import com.emusetup.app.phase0.model.StorageVolumeRecord
 import com.emusetup.app.phase0.model.TriState
 
@@ -80,6 +82,9 @@ fun CoreMainScreen(
     onRefreshControllers: () -> Unit,
     onSetPreferredPlayer1: (descriptor: String) -> Unit,
     onRunBiosVerification: () -> Unit,
+    onSelfUpdateUrlChange: (String) -> Unit,
+    onCheckSelfUpdate: () -> Unit,
+    onInstallSelfUpdate: (SelfUpdateReleaseInfo) -> Unit,
     onCopyToClipboard: (label: String, text: String) -> Unit,
     onRestoreBackup: (BackupMetadata) -> Unit,
     onExportLogs: () -> Unit,
@@ -99,6 +104,48 @@ fun CoreMainScreen(
 
     var pendingUninstall by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingRestore by remember { mutableStateOf<BackupMetadata?>(null) }
+    var pendingIncompatibleDownload by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var pendingMajorSelfUpdate by remember { mutableStateOf<SelfUpdateReleaseInfo?>(null) }
+
+    pendingIncompatibleDownload?.let { (emuId, warningText) ->
+        AlertDialog(
+            onDismissRequest = { pendingIncompatibleDownload = null },
+            title = { Text("Actualización potencialmente incompatible (RF-14)") },
+            text = { Text("$warningText\n\n¿Deseas descargar y verificar igualmente esta versión?") },
+            confirmButton = {
+                Button(onClick = {
+                    pendingIncompatibleDownload = null
+                    onEnqueueDownload(emuId)
+                }) { Text("Continuar igualmente") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingIncompatibleDownload = null }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
+    }
+
+    pendingMajorSelfUpdate?.let { rel ->
+        AlertDialog(
+            onDismissRequest = { pendingMajorSelfUpdate = null },
+            title = { Text("Cambio de versión mayor de Emu Setup (RF-14)") },
+            text = {
+                Text("La versión ${rel.tagName} introduce un cambio de versión mayor que puede cambiar el esquema de configuración. Se verificará SHA-256 y certificado antes de instalar.\n\n¿Deseas continuar?")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingMajorSelfUpdate = null
+                    onInstallSelfUpdate(rel)
+                }) { Text("Descargar e instalar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingMajorSelfUpdate = null }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
+    }
 
     pendingRestore?.let { meta ->
         AlertDialog(
@@ -231,7 +278,12 @@ fun CoreMainScreen(
                     onRequestInstallPackages = onRequestInstallPackages,
                     onRemoteManifestUrlChange = onRemoteManifestUrlChange,
                     onReloadManifestFromRemote = onReloadManifestFromRemote,
-                    onDualConfirmChange = onDualConfirmChange
+                    onDualConfirmChange = onDualConfirmChange,
+                    onSelfUpdateUrlChange = onSelfUpdateUrlChange,
+                    onCheckSelfUpdate = onCheckSelfUpdate,
+                    onRequestInstallSelfUpdate = { rel ->
+                        if (rel.isMajorIncompatible) pendingMajorSelfUpdate = rel else onInstallSelfUpdate(rel)
+                    }
                 )
                 1 -> EmulatorsCatalogSection(
                     state = state,
@@ -239,6 +291,7 @@ fun CoreMainScreen(
                     onIncludeOptionalChange = onIncludeOptionalChange,
                     onResolveRelease = onResolveRelease,
                     onEnqueueDownload = onEnqueueDownload,
+                    onRequestIncompatibleDownload = { emuId, warn -> pendingIncompatibleDownload = emuId to warn },
                     onInstallVerifiedApk = onInstallVerifiedApk,
                     onRequestUninstall = { emuId, pkgId -> pendingUninstall = emuId to pkgId },
                     onLaunchEmulator = onLaunchEmulator
@@ -284,7 +337,10 @@ private fun HomeWizardSection(
     onRequestInstallPackages: () -> Unit,
     onRemoteManifestUrlChange: (String) -> Unit,
     onReloadManifestFromRemote: () -> Unit,
-    onDualConfirmChange: (TriState) -> Unit
+    onDualConfirmChange: (TriState) -> Unit,
+    onSelfUpdateUrlChange: (String) -> Unit,
+    onCheckSelfUpdate: () -> Unit,
+    onRequestInstallSelfUpdate: (SelfUpdateReleaseInfo) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier
@@ -386,6 +442,67 @@ private fun HomeWizardSection(
                 }
             }
         }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "4. Autoactualización de Emu Setup (GitHub Releases)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Distribución fuera de Google Play: verifica SHA-256 + certificado coincidente antes de abrir PackageInstaller.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = state.selfUpdateRepoUrlInput,
+                        onValueChange = onSelfUpdateUrlChange,
+                        label = { Text("URL HTTPS de GitHub Releases API") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onCheckSelfUpdate, enabled = !state.isBusy) {
+                            Text("Comprobar actualización")
+                        }
+                        val avail = state.selfUpdateCheck as? SelfUpdateCheckResult.UpdateAvailable
+                        if (avail != null) {
+                            Button(
+                                onClick = { onRequestInstallSelfUpdate(avail.release) },
+                                enabled = !state.isBusy
+                            ) {
+                                Text("Instalar ${avail.release.tagName}")
+                            }
+                        }
+                    }
+                    when (val res = state.selfUpdateCheck) {
+                        is SelfUpdateCheckResult.UpToDate -> Text(
+                            "Al día: v${res.currentVersion} (último release ${res.latestTag}).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        is SelfUpdateCheckResult.UpdateAvailable -> Text(
+                            "Disponible ${res.release.tagName} (${res.release.apkName})${if (res.release.isMajorIncompatible) " — CAMBIO MAYOR" else ""}:\n${res.release.releaseNotesSummary}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (res.release.isMajorIncompatible) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                        is SelfUpdateCheckResult.PrivateOrNoPublicRelease -> Text(
+                            res.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                        is SelfUpdateCheckResult.Error -> Text(
+                            res.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        null -> Unit
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -397,6 +514,7 @@ private fun EmulatorsCatalogSection(
     onIncludeOptionalChange: (Boolean) -> Unit,
     onResolveRelease: (String, Boolean) -> Unit,
     onEnqueueDownload: (String) -> Unit,
+    onRequestIncompatibleDownload: (String, String) -> Unit,
     onInstallVerifiedApk: (String) -> Unit,
     onRequestUninstall: (String, String) -> Unit,
     onLaunchEmulator: (String) -> Unit
@@ -500,7 +618,14 @@ private fun EmulatorsCatalogSection(
                                 OutlinedButton(onClick = { onResolveRelease(row.entry.id, true) }) {
                                     Text("Buscar nueva (API)")
                                 }
-                                Button(onClick = { onEnqueueDownload(row.entry.id) }) {
+                                Button(onClick = {
+                                    val vc = row.versionCheck
+                                    if (vc?.status == VersionCompatibilityStatus.UPDATE_INCOMPATIBLE_REQUIRES_WARNING) {
+                                        onRequestIncompatibleDownload(row.entry.id, vc.message)
+                                    } else {
+                                        onEnqueueDownload(row.entry.id)
+                                    }
+                                }) {
                                     Text("Descargar y verificar")
                                 }
                                 if (row.persistedState?.status == "VERIFIED") {

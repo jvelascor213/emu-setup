@@ -138,6 +138,9 @@ class MainActivity : ComponentActivity() {
                     onRefreshControllers = { coreViewModel.refreshControllers() },
                     onSetPreferredPlayer1 = { desc -> coreViewModel.setPreferredPlayer1(desc) },
                     onRunBiosVerification = { coreViewModel.runBiosVerification() },
+                    onSelfUpdateUrlChange = { coreViewModel.setSelfUpdateRepoUrl(it) },
+                    onCheckSelfUpdate = { coreViewModel.checkSelfUpdate() },
+                    onInstallSelfUpdate = { rel -> coreViewModel.downloadAndInstallSelfUpdate(rel) },
                     onCopyToClipboard = { label, text ->
                         val cm = getSystemService(ClipboardManager::class.java)
                         cm.setPrimaryClip(ClipData.newPlainText(label, text))

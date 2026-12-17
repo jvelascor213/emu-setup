@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Emu Setup</string>
     <string name="phase0_subtitle">Diagnóstico de viabilidad · Sin Shizuku · Sin ADB · Sin root</string>
-    <string name="core_subtitle">Fase 5 · Verificador BIOS/Keys · Mandos · Config por niveles</string>
+    <string name="core_subtitle">v1.0.0 · Sin Shizuku · Sin ADB · Sin root</string>
 
     <!-- Navegación principal -->
     <string name="nav_home">Inicio</string>
