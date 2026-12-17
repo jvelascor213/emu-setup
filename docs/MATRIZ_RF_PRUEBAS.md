@@ -1,0 +1,50 @@
+# Matriz de Trazabilidad: RF / RNF / Casos Obligatorios → Pruebas
+
+## 1. Trazabilidad de Requerimientos Funcionales (RF-01 a RF-15)
+
+| RF | Descripción resumida | Fase | Pruebas nombradas | Estado en Fase 0 |
+|---|---|---|---|---|
+| **RF-01** | Asistente primer arranque (`MANAGE_EXTERNAL_STORAGE`, `REQUEST_INSTALL_PACKAGES`) + modo limitado sin errores | F0 / F1 | `Phase0PermissionsLimitedModeTest` (instr. F1), verificación manual/UI en `PermissionsAndStorageTab` + `PackageInstallerTab` | Implementado en app F0 (modo limitado verificado en código; instr. en F1) |
+| **RF-02** | Detección single vs dual con `DisplayManager` (excluyendo HDMI/Miracast) + confirmación usuario | F0 / F1 | `DisplayHeuristicTest` (9 tests incl. fixture real AYN Thor), `DeviceProfileAndVariantResolverTest` (real Thor, dual genérico, single+HDMI + override usuario) | **Implementado y pasando (F0 + F1)** |
+| **RF-03** | Elegir variante por perfil de dispositivo desde manifiesto | F1 | `DeviceProfileAndVariantResolverTest.variantResolver_respectsSingleNoSeparateVariantAndAzaharAlt` | **Implementado y pasando en Fase 1** |
+| **RF-04** | Descarga reanudable + SHA-256 + certificado de firma + filtro prereleases | F1 | `ResumableDownloaderMockWebServerTest` (corte/reanudación 206, hash incorrecto, HTTP rechazado, 429), `ReleaseProvidersMockWebServerTest` (GitHub/Forgejo/Buildbot prerelease filter, 403/429, sin asset), `ApkVerificationAndBatchQueueTest.apkVerificationPolicy_enforcesMandatorySha256PackageAndCert` | **Implementado y pasando en Fase 1** |
+| **RF-05** | `PackageInstaller` sesión por APK con progreso; continuar si cancela o falla | F0 / F1 | Validado en Thor real (F0) + `ApkVerificationAndBatchQueueTest.batchInstallQueue_continuesWithRemainingAppsWhenOneCancelledOrConflicted` | **Implementado y pasando en Fase 1** |
+| **RF-06** | Conflicto de firma o `packageId` compartido (Cemu) + diálogo explícito de pérdida de datos | F0 / F1 | `PackageConflictDetectionTest.*` + conflicto firma real en Thor (`STATUS_FAILURE_CONFLICT`) + diálogo obligatorio en `CoreMainScreen` | **Implementado y pasando (F0 + F1)** |
+| **RF-07** | Estructura `Emulation/` en interno o microSD (`StorageManager`), idempotente, microSD removida / cambio UUID | F2 | `EmulationTreeBuilderTest.createsFullTreeIdempotentlyWithoutOverwritingUserFiles`, `StorageVolumeRemovedRecoveryTest`, `SdCardUuidChangeRelocationTest` | Captura de volúmenes lista en F0; árbol en F2 |
+| **RF-08** | Plantillas (`{{ROMS_ROOT}}`, `{{BIOS_DIR}}`, `{{SD_UUID}}`, `{{CONTROLLER_*}}`), serializadores, validación esquema y `config_tier` | F0 / F2 / F3 | `CapabilityTierDerivationTest.*` (F0), `TemplateEngineTest`, `AzaharIniGoldenTest`, `EdenQtIniGoldenTest`, `CemuXmlGoldenTest`, `RetroArchCfgGoldenTest`, `ConfigSchemaValidatorTest` (F2/F3) | Derivación de tier pasando en F0; golden files en F2 |
+| **RF-09** | Layouts de pantalla externa por emulador (o instrucciones manuales si privado) | F3 | `ExternalDisplayLayoutGeneratorTest.writesSharedLayoutOrEmitsManualGuide` | Planificado F3 |
+| **RF-10** | Detección mandos `InputManager`/`InputDevice`, hot-plug, bindings por emulador | F0 / F4 | Captura `InputDeviceProbe` + hotplug + captura en vivo (F0); `ControllerProfileMapperTest` (1 mando, 2 mandos, hot-plug en F4) | Captura lista en F0; generador bindings en F4 |
+| **RF-11** | Verificador BIOS/firmware/keys solo lectura (hashes de fuentes públicas, "no verificable" para privado, nunca loguea keys) | F5 | `BiosHashMatcherTest` (falta, hash incorrecto, correcto, alternativa válida), `SwitchKeysSyntaxNoLeakTest` (keys rotas y verificación cero fuga en logs), `PrivatePathUnverifiableLabelTest` | Planificado F5 |
+| **RF-12** | Backups con timestamp en `Emulation/backups/` y restauración; declarar imposibilidad en `Android/data` | F2 | `ConfigBackupManagerTest.createsTimestampedBackupBeforeOverwriteAndRestores` | Planificado F2 |
+| **RF-13** | Manifiesto remoto JSON firmado Ed25519 + fallback embebido + versiones fijadas | F1 | `ManifestSignatureAndEmbeddedIntegrityTest` (Ed25519 válido, manipulado rechazado, clave/algoritmo inválido, firma real del `manifest.json` embebido) | **Implementado y pasando en Fase 1** |
+| **RF-14** | Aviso de nuevas versiones; no aplicar actualización incompatible sin avisar | F1 / F6 | `VersionCompatibilityGuardTest` (no instalado, al día, actualización compatible, bloqueo por cambio de esquema o rango) | **Implementado y pasando en Fase 1** |
+| **RF-15** | Registro de operaciones exportable sanitizado (sin tokens, seriales ni usuario) | F0 / F1 | `ReportSanitizerTest.*`, `Phase0ReportSerializationTest.*`, persistencia Room `OperationLogger` + exportación sanitizada | **Implementado y pasando (F0 + F1)** |
+
+---
+
+## 2. Casos de prueba obligatorios
+
+| Caso obligatorio | Prueba(s) asociada(s) | Fase |
+|---|---|---|
+| Firma distinta | `PackageConflictDetectionTest.differentSignature_requiresUninstallConfirmation` + `CONFLICT_V2_DIFF_SIG_B` en dispositivo | F0 / F1 |
+| Package ID compartido (Cemu) | `PackageConflictDetectionTest.sharedPackageIdCemu_withDifferentCert_reportsSharedPackageForkConflict` + instr. F1 | F0 / F1 |
+| microSD extraída a mitad de operación | `SdCardMidOperationRemovalTest` | F2 |
+| Permiso de archivos denegado o revocado | `LimitedModePermissionRevokedTest` | F1 / F2 |
+| Config existente del usuario | `ConfigBackupManagerTest.preservesUserConfigInBackupBeforeWrite` | F2 |
+| Un mando / dos / hot-plug | `ControllerHotplugAndMultiPadTest` | F4 |
+| BIOS con nombre correcto y hash incorrecto | `BiosHashMatcherTest.correctFilenameWrongHashReportsMismatch` | F5 |
+| Keys con formato roto | `SwitchKeysSyntaxNoLeakTest.malformedKeysReportsErrorWithoutLoggingContent` | F5 |
+| Segunda pantalla que aparece o desaparece | `DisplayHotplugListenerTest` + captura `displayHotplugEvents` en F0 | F0 / F1 |
+| Monitor HDMI en un single screen | `DisplayHeuristicTest.singleScreen_withHdmiMonitor_classifiedAsSingleWithExternalDisplay` | **F0 (pasando)** |
+| Idempotencia (cada fase dos veces) | `PhaseIdempotencySuiteTest` (F2–F5) | F2–F5 |
+
+---
+
+## 3. Matriz de dispositivos y limitaciones declaradas
+
+| Dispositivo / Entorno | Rol | Qué se valida aquí | Limitaciones declaradas honestamente |
+|---|---|---|---|
+| **AYN Thor (física, Android 13, arm64-v8a)** | Dispositivo de referencia dual screen | Captura real Fase 0 (`DisplayManager`, `InputDevice` Odin Controller, `StorageManager` + microSD, `Android/data` bloqueo real, `PackageInstaller`, Matriz de Capacidades de los 9 emuladores, E2E) | El agente no tiene acceso directo al hardware físico; depende del JSON exportado por el usuario desde la app de Fase 0. |
+| **AVD con displays secundarios simulados (Android 13/14+)** | Simulación dual screen y hotplug | Flujos UI en pantalla secundaria, `PackageInstaller`, permisos, `MockWebServer`, Room | Los displays secundarios simulados reportan nombres/flags virtuales (`Overlay`), no `DeviceProductInfo.BUILT_IN` real de panel DSI. |
+| **Single screen Android 13 (AVD / fixture)** | Dispositivo single screen + HDMI simulado | Clasificación single screen, exclusión de HDMI/Miracast, selección de variantes | Sin hardware HDMI físico real; HDMI/Miracast cubierto por fixtures reales y unit tests. |
+| **Con y sin microSD** | Almacenamiento dual | `StorageManager`, selección de raíz, cambio de UUID, extracción en vivo | La extracción física de microSD se prueba manualmente en la Thor y mediante simulación de estado `MEDIA_REMOVED` en pruebas unitarias/instrumentación. |

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Emu Setup</string>
+    <string name="phase0_subtitle">Diagnóstico de viabilidad · Sin Shizuku · Sin ADB · Sin root</string>
+    <string name="core_subtitle">Fase 1 · Manifiesto Ed25519 · Proveedores · Verificación · Sin root</string>
+
+    <!-- Navegación principal Fase 1 -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_emulators">Emuladores</string>
+    <string name="nav_logs">Registro</string>
+    <string name="nav_diagnostics">Diagnóstico F0</string>
+
+    <!-- Pestañas -->
+    <string name="tab_storage">Almacenamiento</string>
+    <string name="tab_installer">Instalador</string>
+    <string name="tab_hardware">Pantallas y mandos</string>
+    <string name="tab_matrix">Matriz</string>
+    <string name="tab_export">Exportar</string>
+
+    <!-- Permisos y modo limitado -->
+    <string name="perm_storage_title">Acceso a todos los archivos (MANAGE_EXTERNAL_STORAGE)</string>
+    <string name="perm_storage_desc">Necesario para crear la estructura Emulation/ fuera de Android/data y comprobar empíricamente el límite de Android 13 sobre Android/data de otras apps.</string>
+    <string name="perm_install_title">Instalar apps desconocidas (REQUEST_INSTALL_PACKAGES)</string>
+    <string name="perm_install_desc">Necesario para instalar, actualizar y verificar APKs mediante PackageInstaller con confirmación tuya en cada paso.</string>
+    <string name="perm_granted">Concedido</string>
+    <string name="perm_denied">Denegado (modo limitado)</string>
+    <string name="perm_limited_banner">Modo limitado activo: algún permiso fue denegado. Puedes inspeccionar el hardware, consultar la matriz y exportar el informe sin errores.</string>
+    <string name="btn_grant_storage">Conceder acceso a archivos</string>
+    <string name="btn_grant_install">Conceder permiso de instalación</string>
+    <string name="btn_refresh">Actualizar</string>
+
+    <!-- Pruebas de Android/data y SAF -->
+    <string name="probe_android_data_title">Prueba (a): Acceso a Android/data de otras apps</string>
+    <string name="btn_run_direct_probe">Probar acceso directo (MANAGE_EXTERNAL_STORAGE)</string>
+    <string name="btn_run_saf_root_probe">Probar SAF en Android/data</string>
+    <string name="btn_run_saf_pkg_probe">Probar SAF en Android/data/%1$s</string>
+    <string name="btn_run_shared_probe">Probar escritura en almacenamiento compartido</string>
+    <string name="probe_volumes_title">Prueba (d): Volúmenes de almacenamiento (StorageManager)</string>
+
+    <!-- Prueba PackageInstaller -->
+    <string name="probe_installer_title">Prueba (b): PackageInstaller (APK de prueba)</string>
+    <string name="btn_install_v1">1. Instalar v1 (firma A)</string>
+    <string name="btn_update_v2_same">2. Actualizar a v2 (misma firma A)</string>
+    <string name="btn_update_v2_diff">3. Probar conflicto v2 (firma distinta B)</string>
+    <string name="btn_uninstall_dummy">4. Desinstalar APK de prueba</string>
+    <string name="uninstall_dialog_title">Advertencia: pérdida irreversible de datos</string>
+    <string name="uninstall_dialog_body">Desinstalar %1$s (%2$s) borrará TODOS sus datos privados (partidas, configuraciones y caché en Android/data y /data/data). Emu Setup no puede respaldarlos antes de desinstalar.\n\n¿Deseas continuar y abrir la confirmación del sistema?</string>
+    <string name="btn_confirm_uninstall">Sí, entiendo que se borran los datos</string>
+    <string name="btn_cancel">Cancelar</string>
+
+    <!-- Pantallas y mandos -->
+    <string name="probe_displays_title">Prueba (c): Pantallas (DisplayManager + Build)</string>
+    <string name="dual_confirm_question">¿Tu dispositivo tiene dos pantallas físicas integradas?</string>
+    <string name="dual_confirm_yes">Sí, tiene 2 pantallas físicas</string>
+    <string name="dual_confirm_no">No, es de 1 sola pantalla</string>
+    <string name="dual_confirm_unset">Sin confirmar</string>
+    <string name="probe_inputs_title">Prueba (c): Mandos e InputDevice</string>
+    <string name="live_input_hint">Pulsa cualquier botón o mueve un stick del mando aquí para capturar el código real (keyCode / axis).</string>
+
+    <!-- Matriz de capacidades -->
+    <string name="matrix_title">Prueba (e): Matriz de Capacidades por emulador</string>
+    <string name="matrix_intro">Abre cada emulador en la Thor, verifica dónde guarda su configuración y si permite importar configs/drivers o elegir carpeta de datos en almacenamiento compartido. Tus respuestas se guardan automáticamente.</string>
+    <string name="btn_open_emulator">Abrir emulador</string>
+    <string name="emulator_installed">Instalado</string>
+    <string name="emulator_not_installed">No instalado</string>
+
+    <!-- Exportación -->
+    <string name="export_title">Exportar informe de Fase 0</string>
+    <string name="export_sanitize_label">Sanitizar UUID de microSD en el reporte exportado</string>
+    <string name="btn_save_json">Guardar JSON (selector del sistema)</string>
+    <string name="btn_share_json">Compartir JSON</string>
+    <string name="btn_copy_summary">Copiar resumen Markdown</string>
+</resources>

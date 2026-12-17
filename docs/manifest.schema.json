@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emusetup.local/schemas/manifest.v1.schema.json",
+  "title": "Emu Setup Signed Manifest",
+  "description": "Esquema formal del manifiesto remoto y embebido de Emu Setup. Versiones fijadas por defecto, fingerprints obligatorios y config_tier respaldado por evidencia.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "manifest_version",
+    "published_at",
+    "min_app_version_code",
+    "signature",
+    "device_profiles",
+    "emulators",
+    "drivers",
+    "addons"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "manifest_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.]+)?$"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "min_app_version_code": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "signature": {
+      "type": "object",
+      "required": ["algorithm", "key_id", "value_base64"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": { "type": "string", "const": "Ed25519" },
+        "key_id": { "type": "string", "minLength": 1 },
+        "value_base64": {
+          "type": ["string", "null"],
+          "description": "Firma Ed25519 en Base64 sobre el JSON canónico sin el campo signature. Null solo en borradores previos a Fase 1."
+        }
+      }
+    },
+    "device_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/deviceProfile" }
+    },
+    "emulators": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/emulator" }
+    },
+    "drivers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/driver" }
+    },
+    "addons": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/addon" }
+    },
+    "retroarch_cores": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "bios_sources": {
+      "type": "array",
+      "description": "Fuentes públicas citadas de hashes de BIOS (sin incluir ni enlazar archivos con copyright).",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "reference_url", "license_or_notes"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "reference_url": { "type": "string", "format": "uri" },
+          "license_or_notes": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "deviceProfile": {
+      "type": "object",
+      "required": ["id", "display_name", "screen_mode", "matchers", "variant_preference"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "display_name": { "type": "string" },
+        "screen_mode": { "type": "string", "enum": ["single", "dual"] },
+        "is_fallback_generic": { "type": "boolean", "default": false },
+        "matchers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "manufacturer_regex": { "type": ["string", "null"] },
+            "model_regex": { "type": ["string", "null"] },
+            "device_regex": { "type": ["string", "null"] },
+            "requires_built_in_secondary_display": { "type": "boolean", "default": false }
+          }
+        },
+        "variant_preference": {
+          "type": "string",
+          "enum": ["dual", "single"]
+        },
+        "default_controller_profile_id": { "type": ["string", "null"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "releaseSource": {
+      "type": "object",
+      "required": ["provider", "pinned_version", "allow_prerelease", "asset_regex"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["github_release", "github_tag", "forgejo_release", "retroarch_buildbot", "direct_https"]
+        },
+        "host": { "type": "string" },
+        "repo": { "type": "string" },
+        "api_url": { "type": "string", "format": "uri" },
+        "tag": { "type": ["string", "null"] },
+        "pinned_version": { "type": "string" },
+        "allow_prerelease": { "type": "boolean", "default": false },
+        "asset_regex": { "type": "string" },
+        "pinned_download_url": { "type": "string", "format": "uri" },
+        "expected_sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 del APK/ZIP fijado. Null solo mientras esté pendiente de captura/verificación."
+        },
+        "signing_cert_sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 del certificado de firma del APK. Obligatorio antes de habilitar instalación en Fase 1."
+        }
+      }
+    },
+    "tierEvidence": {
+      "type": "object",
+      "required": ["status", "tested_device", "android_sdk", "emulator_version", "tested_at", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "type": "string", "enum": ["VERIFIED", "HYPOTHESIS_PENDING_PHASE0"] },
+        "tested_device": { "type": ["string", "null"] },
+        "android_sdk": { "type": ["integer", "null"] },
+        "emulator_version": { "type": ["string", "null"] },
+        "tested_at": { "type": ["string", "null"] },
+        "summary": { "type": "string" }
+      }
+    },
+    "emulatorVariant": {
+      "type": "object",
+      "required": ["variant_id", "package_id", "source", "config_schema_version"],
+      "additionalProperties": false,
+      "properties": {
+        "variant_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "source": { "$ref": "#/$defs/releaseSource" },
+        "config_schema_version": { "type": "string" },
+        "min_compatible_version": { "type": ["string", "null"] },
+        "max_compatible_version": { "type": ["string", "null"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "emulator": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "system_ids",
+        "optional",
+        "config_tier",
+        "config_tier_evidence",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "name": { "type": "string" },
+        "system_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "optional": { "type": "boolean", "default": false },
+        "shared_package_conflicts": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "config_tier": {
+          "type": "string",
+          "enum": ["AUTO", "ASISTIDO", "MANUAL", "PENDING_VALIDATION"]
+        },
+        "config_tier_evidence": { "$ref": "#/$defs/tierEvidence" },
+        "config_format": {
+          "type": ["string", "null"],
+          "enum": ["ini", "qt_ini", "xml", "retroarch_cfg", "retroarch_opt", "json", null]
+        },
+        "shared_config_target_paths": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "assisted_import_steps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "manual_instructions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string" },
+              "value": { "type": "string" }
+            }
+          }
+        },
+        "variants": {
+          "type": "object",
+          "required": ["dual", "single"],
+          "additionalProperties": false,
+          "properties": {
+            "dual": {
+              "oneOf": [
+                { "$ref": "#/$defs/emulatorVariant" },
+                { "type": "null" }
+              ]
+            },
+            "single": {
+              "oneOf": [
+                { "$ref": "#/$defs/emulatorVariant" },
+                {
+                  "type": "object",
+                  "required": ["status", "reason"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": { "type": "string", "const": "NO_SEPARATE_VARIANT" },
+                    "use_variant": { "type": ["string", "null"], "enum": ["dual", null] },
+                    "reason": { "type": "string" }
+                  }
+                }
+              ]
+            },
+            "alt_dual": {
+              "oneOf": [
+                { "$ref": "#/$defs/emulatorVariant" },
+                { "type": "null" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "driver": {
+      "type": "object",
+      "required": ["id", "name", "filename", "provider", "pinned_download_url", "expected_sha256", "dest_relative_to_root", "compatible_emulators"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "filename": { "type": "string" },
+        "provider": { "type": "string", "enum": ["github_release", "direct_https"] },
+        "pinned_download_url": { "type": "string", "format": "uri" },
+        "expected_sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "dest_relative_to_root": { "type": "string" },
+        "compatible_emulators": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "apply_mode": {
+          "type": "string",
+          "enum": ["AUTO_SHARED_COPY", "ASSISTED_IN_APP_INSTALL"]
+        }
+      }
+    },
+    "addon": {
+      "type": "object",
+      "required": ["id", "name", "emulator_id", "provider", "pinned_version", "pinned_download_url", "expected_sha256", "dest_relative_to_root"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "emulator_id": { "type": "string" },
+        "provider": { "type": "string", "enum": ["github_release", "github_tag", "direct_https"] },
+        "repo": { "type": "string" },
+        "tag": { "type": ["string", "null"] },
+        "asset_regex": { "type": ["string", "null"] },
+        "pinned_version": { "type": "string" },
+        "pinned_download_url": { "type": "string", "format": "uri" },
+        "expected_sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "dest_relative_to_root": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

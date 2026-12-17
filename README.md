@@ -1,0 +1,35 @@
+# Emu Setup (Android 13+ · Kotlin / Jetpack Compose)
+
+Aplicación Android genérica para *handhelds* de emulación (1 o 2 pantallas físicas; dispositivo de referencia: **AYN Thor**, modelado como un perfil más del manifiesto).
+
+- **Sin Shizuku, sin ADB y sin root.** Solo APIs públicas de Android y permisos concedidos en pantalla.
+- **No incluye, descarga ni enlaza BIOS, firmware, keys ni ROMs.**
+- Manifiesto firmado **Ed25519** con respaldo embebido, proveedores **GitHub**, **Forgejo** y **RetroArch Buildbot**, descarga reanudable HTTPS, verificación obligatoria **SHA-256 + certificado de firma** y configuración por niveles (`AUTO`, `ASISTIDO`, `MANUAL`) con evidencia real.
+
+## Estado por fases
+
+- [x] **FASE 0:** App de diagnóstico de viabilidad y captura real en AYN Thor ([Informe](docs/FASE_0_INFORME.md)).
+- [x] **FASE 1:** Núcleo (Hilt, Room, WorkManager, Ed25519, proveedores GitHub/Forgejo/Buildbot, descargador reanudable, verificación, `PackageInstaller`, registro sanitizado, detección con fixtures, 40/40 pruebas).
+- [ ] **FASE 2:** Estructura `Emulation/`, motor de plantillas, serializadores con *golden files*, backups/restauración.
+- [ ] **FASE 3:** Aplicación por niveles `AUTO`/`ASISTIDO`/`MANUAL` y pantalla de resumen.
+- [ ] **FASE 4:** Mandos (`InputManager` hot-plug y generación de bindings).
+- [ ] **FASE 5:** Verificador de BIOS/firmware/keys de solo lectura.
+- [ ] **FASE 6:** Endurecimiento, autoactualización y documentación final.
+
+## Compilación y pruebas locales
+
+Requisitos: JDK 17/21 y Android SDK (`platforms;android-34`).
+
+```powershell
+# Generar keystores de prueba para :probe-dummy-app (solo desarrollo local)
+# Compilar APK debug y ejecutar todas las pruebas unitarias y MockWebServer
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+```
+
+## Documentación
+
+- [Arquitectura y decisiones](docs/ARQUITECTURA.md)
+- [Informe de Fase 0 (evidencia real AYN Thor)](docs/FASE_0_INFORME.md)
+- [Esquema JSON del manifiesto](docs/manifest.schema.json) y [ejemplo](docs/manifest.example.json)
+- [Matriz de trazabilidad RF → Pruebas](docs/MATRIZ_RF_PRUEBAS.md)
+- [Preguntas abiertas](docs/PREGUNTAS_ABIERTAS.md)

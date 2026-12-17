@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="phase0_exports" path="phase0_exports/" />
+    <files-path name="phase0_reports" path="phase0_reports/" />
+</paths>

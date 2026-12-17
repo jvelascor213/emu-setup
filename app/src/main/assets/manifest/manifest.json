@@ -1,0 +1,606 @@
+{
+  "schema_version": "1.0.0",
+  "manifest_version": "0.2.0-phase1",
+  "published_at": "2026-12-17T02:00:00Z",
+  "min_app_version_code": 2,
+  "device_profiles": [
+    {
+      "id": "generic_single_android13",
+      "display_name": "Handheld Android 13+ (1 pantalla)",
+      "screen_mode": "single",
+      "is_fallback_generic": true,
+      "matchers": {
+        "manufacturer_regex": null,
+        "model_regex": null,
+        "device_regex": null,
+        "requires_built_in_secondary_display": false
+      },
+      "variant_preference": "single",
+      "default_controller_profile_id": "generic_android_gamepad",
+      "notes": "Perfil genérico por defecto para cualquier dispositivo Android 13+ de 1 pantalla física."
+    },
+    {
+      "id": "generic_dual_android13",
+      "display_name": "Handheld Android 13+ (2 pantallas físicas)",
+      "screen_mode": "dual",
+      "is_fallback_generic": true,
+      "matchers": {
+        "manufacturer_regex": null,
+        "model_regex": null,
+        "device_regex": null,
+        "requires_built_in_secondary_display": true
+      },
+      "variant_preference": "dual",
+      "default_controller_profile_id": "generic_android_gamepad",
+      "notes": "Perfil genérico para cualquier dispositivo Android 13+ con 2 pantallas físicas integradas."
+    },
+    {
+      "id": "ayn_thor",
+      "display_name": "AYN Thor",
+      "screen_mode": "dual",
+      "is_fallback_generic": false,
+      "matchers": {
+        "manufacturer_regex": "^AYN$",
+        "model_regex": "^AYN Thor$",
+        "device_regex": "^kalama$",
+        "requires_built_in_secondary_display": true
+      },
+      "variant_preference": "dual",
+      "default_controller_profile_id": "odin_controller_ref",
+      "notes": "Dispositivo de referencia modelado como un perfil más del manifiesto (Build.* verificado en Fase 0)."
+    }
+  ],
+  "emulators": [
+    {
+      "id": "azahar",
+      "name": "Azahar (3DS)",
+      "system_ids": ["3ds"],
+      "optional": false,
+      "shared_package_conflicts": [],
+      "config_tier": "AUTO",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "2127.1.1-googleplay",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: lee /sdcard/Azahar/config/config.ini y gpu_drivers/ desde almacenamiento compartido."
+      },
+      "config_format": "ini",
+      "shared_config_target_paths": ["/storage/emulated/0/Azahar/config/config.ini"],
+      "assisted_import_steps": [
+        "Al abrir Azahar por primera vez, selecciona la carpeta /sdcard/Azahar para cargar config.ini y el driver Turnip."
+      ],
+      "manual_instructions": [],
+      "variants": {
+        "dual": {
+          "variant_id": "azahar_vanilla",
+          "package_id": "io.github.lime3ds.android",
+          "source": {
+            "provider": "github_release",
+            "repo": "azahar-emu/azahar",
+            "tag": "2127.1.1",
+            "pinned_version": "2127.1.1",
+            "allow_prerelease": false,
+            "asset_regex": "^azahar-android-vanilla-.*\\.apk$",
+            "pinned_download_url": "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-android-vanilla-2127.1.1.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": null
+          },
+          "config_schema_version": "azahar-ini-v1"
+        },
+        "alt_dual": {
+          "variant_id": "azahar_googleplay",
+          "package_id": "io.github.lime3ds.android",
+          "source": {
+            "provider": "github_release",
+            "repo": "azahar-emu/azahar",
+            "tag": "2127.1.1",
+            "pinned_version": "2127.1.1-googleplay",
+            "allow_prerelease": false,
+            "asset_regex": "^azahar-android-googleplay-.*\\.apk$",
+            "pinned_download_url": "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-android-googleplay-2127.1.1.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "14fe5a54d2c1cf160fa7239e105ea9ecc9f700ae2d7d2c86eee12e0c47a7a9b3"
+          },
+          "config_schema_version": "azahar-ini-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": "dual",
+          "reason": "Azahar usa el mismo APK upstream en single y dual screen; solo cambia el layout en config.ini."
+        }
+      }
+    },
+    {
+      "id": "banana",
+      "name": "Banana Native",
+      "system_ids": ["switch"],
+      "optional": false,
+      "shared_package_conflicts": [],
+      "config_tier": "ASISTIDO",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "0.3.54",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: datos en Android/data; soporta drivers Turnip desde almacenamiento compartido y carpetas de ROMs configurables. Repositorio unificado en Wick3dPhant0m/BananaNative (PA-03)."
+      },
+      "config_format": null,
+      "shared_config_target_paths": [],
+      "assisted_import_steps": [
+        "1. Abre Banana Native y selecciona tu carpeta de ROMs en Emulation/roms/switch.",
+        "2. Instala los drivers Turnip deseados desde Emulation/drivers/.",
+        "3. Importa tus propias keys y firmware (no verificables desde fuera de la app)."
+      ],
+      "manual_instructions": [
+        { "label": "Carpeta ROMs Switch", "value": "{{ROMS_ROOT}}/switch" },
+        { "label": "Drivers Turnip", "value": "{{EMU_ROOT}}/drivers" }
+      ],
+      "variants": {
+        "dual": {
+          "variant_id": "banana_forgejo",
+          "package_id": "dev.bananative.android",
+          "source": {
+            "provider": "forgejo_release",
+            "host": "git.eden-emu.dev",
+            "repo": "Wick3dPhant0m/BananaNative",
+            "api_url": "https://git.eden-emu.dev/api/v1/repos/Wick3dPhant0m/BananaNative/releases?limit=10",
+            "tag": "v0.3.54",
+            "pinned_version": "0.3.54",
+            "allow_prerelease": false,
+            "asset_regex": "^banana-native-.*\\.apk$",
+            "pinned_download_url": "https://git.eden-emu.dev/Wick3dPhant0m/BananaNative/releases/download/v0.3.54/banana-native-v0.3.54.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "ad232b1c519e8f14d1f6dbeaa2569847002714306bc93f18924dd3a7e8abe23e"
+          },
+          "config_schema_version": "banana-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": null,
+          "reason": "Sin variante single-screen definida (PA-04)."
+        }
+      }
+    },
+    {
+      "id": "eden",
+      "name": "Eden (Switch)",
+      "system_ids": ["switch"],
+      "optional": false,
+      "shared_package_conflicts": [],
+      "config_tier": "ASISTIDO",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "768c84e",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: datos en Android/data (no asumidos como escribibles en Android 13+ genérico); soporta drivers Turnip desde Emulation/drivers/ y rutas de ROMs configurables."
+      },
+      "config_format": "qt_ini",
+      "shared_config_target_paths": [],
+      "assisted_import_steps": [
+        "1. Abre Eden -> Administrador de drivers GPU e instala los zips Turnip desde Emulation/drivers/.",
+        "2. Configura la carpeta de juegos en Emulation/roms/switch.",
+        "3. Importa tus prod.keys y firmware desde Emulation/switch/ (no verificables una vez copiados a carpeta privada de Eden)."
+      ],
+      "manual_instructions": [
+        { "label": "Carpeta ROMs Switch", "value": "{{ROMS_ROOT}}/switch" },
+        { "label": "Drivers Turnip", "value": "{{EMU_ROOT}}/drivers" }
+      ],
+      "variants": {
+        "dual": {
+          "variant_id": "eden_standard",
+          "package_id": "dev.eden.eden_emulator",
+          "source": {
+            "provider": "forgejo_release",
+            "host": "git.eden-emu.dev",
+            "repo": "eden-emu/eden",
+            "api_url": "https://git.eden-emu.dev/api/v1/repos/eden-emu/eden/releases?limit=10",
+            "tag": "v0.2.1",
+            "pinned_version": "v0.2.1",
+            "allow_prerelease": false,
+            "asset_regex": "^Eden-Android-.*-standard\\.apk$",
+            "pinned_download_url": "https://stable.eden-emu.dev/v0.2.1/Eden-Android-v0.2.1-standard.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "7fca26483b2d1b3dc3e6d9bb836e2fee18f09dc644353befd2fce8606bd2a40a"
+          },
+          "config_schema_version": "eden-qt-ini-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": "dual",
+          "reason": "Eden standard aplica igual a single y dual screen."
+        }
+      }
+    },
+    {
+      "id": "melonds",
+      "name": "melonDS Nightly (Dual Screen)",
+      "system_ids": ["nds"],
+      "optional": false,
+      "shared_package_conflicts": [],
+      "config_tier": "MANUAL",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "Beta 1.10.0 (dabf96c) GH (NIGHTLY)",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: preferencias en /data/data (Android/data/files no existe); soporta seleccionar ROMs y BIOS NDS en almacenamiento compartido."
+      },
+      "config_format": null,
+      "shared_config_target_paths": [],
+      "assisted_import_steps": [],
+      "manual_instructions": [
+        { "label": "Carpeta ROMs NDS", "value": "{{ROMS_ROOT}}/nds" },
+        { "label": "Carpeta BIOS NDS (bios7.bin, bios9.bin, firmware.bin)", "value": "{{BIOS_DIR}}/nds" }
+      ],
+      "variants": {
+        "dual": {
+          "variant_id": "melonds_nightly_dual",
+          "package_id": "me.magnum.melonds.nightly",
+          "source": {
+            "provider": "github_tag",
+            "repo": "rafaelvcaetano/melonDS-android",
+            "tag": "nightly-release",
+            "pinned_version": "nightly-release",
+            "allow_prerelease": true,
+            "asset_regex": "^app-gitHub-nightly-release\\.apk$",
+            "pinned_download_url": "https://github.com/rafaelvcaetano/melonDS-android/releases/download/nightly-release/app-gitHub-nightly-release.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "0493bb8749289f0304cc868489dd68b930c19ccc4dce2da876bfe6b9bdbabebc"
+          },
+          "config_schema_version": "melonds-manual-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": null,
+          "reason": "Sin variante single-screen definida (PA-04)."
+        }
+      }
+    },
+    {
+      "id": "nethersx2",
+      "name": "NetherSX2 (PS2)",
+      "system_ids": ["ps2"],
+      "optional": false,
+      "shared_package_conflicts": ["xyz.aethersx2.android"],
+      "config_tier": "MANUAL",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "v2.2n-4248",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: configuración principal en almacenamiento privado; acepta BIOS PS2 y ROMs desde almacenamiento compartido/microSD."
+      },
+      "config_format": null,
+      "shared_config_target_paths": [],
+      "assisted_import_steps": [],
+      "manual_instructions": [
+        { "label": "Carpeta BIOS PS2", "value": "{{BIOS_DIR}}/ps2" },
+        { "label": "Carpeta ROMs PS2", "value": "{{ROMS_ROOT}}/ps2" }
+      ],
+      "variants": {
+        "dual": {
+          "variant_id": "nethersx2_patch",
+          "package_id": "xyz.aethersx2.android",
+          "source": {
+            "provider": "github_release",
+            "repo": "Trixarian/NetherSX2-patch",
+            "tag": "2.2n",
+            "pinned_version": "v2.2n-4248",
+            "allow_prerelease": false,
+            "asset_regex": "^NetherSX2-.*\\.apk$",
+            "pinned_download_url": "https://github.com/Trixarian/NetherSX2-patch/releases/download/2.2n/NetherSX2-v2.2n-4248.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "9bf3772a94603282fb13c64ea8771d66817382f6aca9923e8a178e7219340296"
+          },
+          "config_schema_version": "nethersx2-manual-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": "dual",
+          "reason": "NetherSX2 usa el mismo APK en single y dual screen."
+        }
+      }
+    },
+    {
+      "id": "peanuts",
+      "name": "Peanuts Native",
+      "system_ids": ["switch"],
+      "optional": false,
+      "shared_package_conflicts": [],
+      "config_tier": "ASISTIDO",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "0.2.2.1",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: datos/packs en Android/data; soporta drivers Turnip desde almacenamiento compartido y carpetas de ROMs configurables."
+      },
+      "config_format": null,
+      "shared_config_target_paths": [],
+      "assisted_import_steps": [
+        "1. Abre Peanuts Native y selecciona tu carpeta de ROMs en Emulation/roms/switch.",
+        "2. Instala los drivers Turnip desde Emulation/drivers/.",
+        "3. Instala los packs Dual Screen (SuperMarioWonderDS y MarioKart8DeluxeDS) desde la app o Emulation/configs/peanuts/packs/."
+      ],
+      "manual_instructions": [
+        { "label": "Carpeta ROMs Switch", "value": "{{ROMS_ROOT}}/switch" },
+        { "label": "Packs Dual Screen", "value": "{{EMU_ROOT}}/configs/peanuts/packs" }
+      ],
+      "variants": {
+        "dual": {
+          "variant_id": "peanuts_native",
+          "package_id": "dev.nxnative.android.peanuts",
+          "source": {
+            "provider": "github_release",
+            "repo": "igawa6/peanuts-native",
+            "tag": "v0.2.1-1",
+            "pinned_version": "v0.2.1-1",
+            "allow_prerelease": false,
+            "asset_regex": "^PeanutsNative-.*\\.apk$",
+            "pinned_download_url": "https://github.com/igawa6/peanuts-native/releases/download/v0.2.1-1/PeanutsNative-0.2.1.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "91e91c79fa67c0e0a372106e599b49910b2237f194f5285d11b796e49d3bf4d1"
+          },
+          "config_schema_version": "peanuts-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": null,
+          "reason": "Sin variante single-screen definida (PA-04)."
+        }
+      }
+    },
+    {
+      "id": "retroarch",
+      "name": "RetroArch (64-bit aarch64)",
+      "system_ids": ["psx", "nes", "arcade", "gb", "gbc", "gba", "snes"],
+      "optional": false,
+      "shared_package_conflicts": [],
+      "config_tier": "ASISTIDO",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "1.22.1_GIT",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: .opt en /sdcard/RetroArch/config/ (AUTO) + retroarch.cfg en Android/data/.../files/ cargable vía Cargar configuración (ASISTIDO)."
+      },
+      "config_format": "retroarch_cfg",
+      "shared_config_target_paths": ["/storage/emulated/0/RetroArch/config"],
+      "assisted_import_steps": [
+        "1. Abre RetroArch -> Menú principal -> Archivo de configuración -> Cargar configuración.",
+        "2. Selecciona Emulation/configs/retroarch/retroarch.cfg.",
+        "3. Descarga los 9 núcleos en Actualizador en línea -> Descargador de núcleos."
+      ],
+      "manual_instructions": [],
+      "variants": {
+        "dual": {
+          "variant_id": "retroarch_aarch64",
+          "package_id": "com.retroarch.aarch64",
+          "source": {
+            "provider": "retroarch_buildbot",
+            "repo": "libretro/RetroArch",
+            "tag": "v1.22.2",
+            "pinned_version": "1.22.2",
+            "allow_prerelease": false,
+            "asset_regex": "^RetroArch_aarch64\\.apk$",
+            "pinned_download_url": "https://buildbot.libretro.com/stable/1.22.2/android/RetroArch_aarch64.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "d7a5eab30902c9b2775af6fb4eac2d294a64634fb47dd1382bc3ac5bf669982e"
+          },
+          "config_schema_version": "retroarch-cfg-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": "dual",
+          "reason": "RetroArch 64-bit aarch64 aplica igual a single y dual screen."
+        }
+      }
+    },
+    {
+      "id": "cemu",
+      "name": "Cemu (Wii U Dual Screen)",
+      "system_ids": ["wiiu"],
+      "optional": false,
+      "shared_package_conflicts": ["info.cemu.cemu (Cemu oficial)"],
+      "config_tier": "ASISTIDO",
+      "config_tier_evidence": {
+        "status": "VERIFIED",
+        "tested_device": "AYN Thor (kalama)",
+        "android_sdk": 33,
+        "emulator_version": "0.5.2",
+        "tested_at": "2026-12-17",
+        "summary": "Verificado en Fase 0: settings.xml y controller0.xml en Android/data; soporta Custom Drivers Turnip desde almacenamiento compartido y rutas de ROMs configurables. Comparte packageId info.cemu.cemu con Cemu oficial."
+      },
+      "config_format": "xml",
+      "shared_config_target_paths": [],
+      "assisted_import_steps": [
+        "1. Abre Cemu Dual Screen -> Ajustes -> Custom Drivers e instala Turnip T28 desde Emulation/drivers/.",
+        "2. Configura tu carpeta de juegos Wii U en Emulation/roms/wiiu.",
+        "3. Descarga Graphic Packs desde la UI de Cemu o usa el archivo en Emulation/configs/cemu/."
+      ],
+      "manual_instructions": [
+        { "label": "Carpeta ROMs Wii U", "value": "{{ROMS_ROOT}}/wiiu" },
+        { "label": "Driver Turnip T28", "value": "{{EMU_ROOT}}/drivers/turnip_mrpurple_T28-toasted.adpkg.zip" }
+      ],
+      "variants": {
+        "dual": {
+          "variant_id": "cemu_dualscreen",
+          "package_id": "info.cemu.cemu",
+          "source": {
+            "provider": "github_release",
+            "repo": "SapphireRhodonite/Cemu",
+            "tag": "0.5.2",
+            "pinned_version": "0.5.2",
+            "allow_prerelease": false,
+            "asset_regex": "^Cemu\\.DualScreen\\..*\\.apk$",
+            "pinned_download_url": "https://github.com/SapphireRhodonite/Cemu/releases/download/0.5.2/Cemu.DualScreen.0.5.2.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": "1df05531a7f863a0bfbb778ff790b9c266de2c75a795663fa92cc81127d072c1"
+          },
+          "config_schema_version": "cemu-xml-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": null,
+          "reason": "Sin variante single-screen definida (PA-04)."
+        }
+      }
+    },
+    {
+      "id": "watermelonds",
+      "name": "WatermelonDS (Opcional)",
+      "system_ids": ["nds"],
+      "optional": true,
+      "shared_package_conflicts": ["me.magnum.melonds (melonDS estable)"],
+      "config_tier": "MANUAL",
+      "config_tier_evidence": {
+        "status": "HYPOTHESIS_PENDING_PHASE0",
+        "tested_device": null,
+        "android_sdk": null,
+        "emulator_version": "0.8.0",
+        "tested_at": null,
+        "summary": "No instalada en la AYN Thor de referencia durante Fase 0; conservada como MANUAL pendiente de validación."
+      },
+      "config_format": null,
+      "shared_config_target_paths": [],
+      "assisted_import_steps": [],
+      "manual_instructions": [
+        { "label": "Carpeta ROMs NDS", "value": "{{ROMS_ROOT}}/nds" },
+        { "label": "Carpeta BIOS NDS", "value": "{{BIOS_DIR}}/nds" }
+      ],
+      "variants": {
+        "dual": {
+          "variant_id": "watermelonds_dual",
+          "package_id": "me.magnum.melonds",
+          "source": {
+            "provider": "github_release",
+            "repo": "SapphireRhodonite/WatermelonDS",
+            "tag": "0.8.0",
+            "pinned_version": "0.8.0",
+            "allow_prerelease": false,
+            "asset_regex": "^WatermelonDS-.*\\.apk$",
+            "pinned_download_url": "https://github.com/SapphireRhodonite/WatermelonDS/releases/download/0.8.0/WatermelonDS-0.8.0.apk",
+            "expected_sha256": null,
+            "signing_cert_sha256": null
+          },
+          "config_schema_version": "watermelonds-manual-v1"
+        },
+        "single_fallback": {
+          "status": "NO_SEPARATE_VARIANT",
+          "use_variant": null,
+          "reason": "Sin variante single-screen definida (PA-04)."
+        }
+      }
+    }
+  ],
+  "drivers": [
+    {
+      "id": "turnip_azahar",
+      "name": "Turnip v25.3.0 R11 (AdrenoTools)",
+      "filename": "Turnip_v25.3.0_R11.zip",
+      "provider": "github_release",
+      "pinned_download_url": "https://github.com/K11MCH1/AdrenoToolsDrivers/releases/download/v25.3.0-rc.11/Turnip_v25.3.0_R11.zip",
+      "expected_sha256": null,
+      "dest_relative_to_root": "drivers/Turnip_v25.3.0_R11.zip",
+      "compatible_emulators": ["azahar"],
+      "apply_mode": "AUTO_SHARED_COPY"
+    },
+    {
+      "id": "turnip_t28",
+      "name": "Turnip MrPurple T28-toasted",
+      "filename": "turnip_mrpurple_T28-toasted.adpkg.zip",
+      "provider": "github_release",
+      "pinned_download_url": "https://github.com/MrPurple666/purple-turnip/releases/download/vturnip_mrpurple_T28-toasted.adpkg/turnip_mrpurple_T28-toasted.adpkg.zip",
+      "expected_sha256": null,
+      "dest_relative_to_root": "drivers/turnip_mrpurple_T28-toasted.adpkg.zip",
+      "compatible_emulators": ["eden", "cemu"],
+      "apply_mode": "ASSISTED_IN_APP_INSTALL"
+    },
+    {
+      "id": "turnip_t23",
+      "name": "Turnip MrPurple T23-toasted",
+      "filename": "turnip_mrpurple_T23-toasted.adpkg.zip",
+      "provider": "github_release",
+      "pinned_download_url": "https://github.com/MrPurple666/purple-turnip/releases/download/vturnip_mrpurple_T23-toasted.adpkg/turnip_mrpurple_T23-toasted.adpkg.zip",
+      "expected_sha256": null,
+      "dest_relative_to_root": "drivers/turnip_mrpurple_T23-toasted.adpkg.zip",
+      "compatible_emulators": ["eden"],
+      "apply_mode": "ASSISTED_IN_APP_INSTALL"
+    },
+    {
+      "id": "turnip_weabchan",
+      "name": "Turnip Oct-11-2025 bbdd688 patched",
+      "filename": "turnip_Oct-11-2025_bbdd688_patched.zip",
+      "provider": "github_release",
+      "pinned_download_url": "https://github.com/Weab-chan/freedreno_turnip-CI/releases/download/25.3.0-devel_bbdd688/turnip_Oct-11-2025_bbdd688_patched.zip",
+      "expected_sha256": null,
+      "dest_relative_to_root": "drivers/turnip_Oct-11-2025_bbdd688_patched.zip",
+      "compatible_emulators": ["eden"],
+      "apply_mode": "ASSISTED_IN_APP_INSTALL"
+    }
+  ],
+  "addons": [
+    {
+      "id": "cemu_graphic_packs",
+      "name": "Cemu Graphic Packs oficiales",
+      "emulator_id": "cemu",
+      "provider": "github_release",
+      "repo": "cemu-project/cemu_graphic_packs",
+      "tag": "Github991",
+      "asset_regex": "^graphicPacks.*\\.zip$",
+      "pinned_version": "Github991",
+      "pinned_download_url": "https://github.com/cemu-project/cemu_graphic_packs/releases/download/Github991/graphicPacks991.zip",
+      "expected_sha256": null,
+      "dest_relative_to_root": "configs/cemu/graphicPacks991.zip",
+      "notes": "Se almacena en almacenamiento compartido; no se escribe en Android/data (PA-10 Opción A)."
+    },
+    {
+      "id": "peanuts_smw_ds",
+      "name": "SuperMarioWonderDS",
+      "emulator_id": "peanuts",
+      "provider": "github_release",
+      "repo": "igawa6/eden-duo-companions",
+      "tag": "super-mario-bros-wonder-1.0.2",
+      "asset_regex": "^010015100B514000-SuperMarioWonderDS-1\\.0\\.2\\.dsmod\\.zip$",
+      "pinned_version": "1.0.2",
+      "pinned_download_url": "https://github.com/igawa6/eden-duo-companions/releases/download/super-mario-bros-wonder-1.0.2/010015100B514000-SuperMarioWonderDS-1.0.2.dsmod.zip",
+      "expected_sha256": null,
+      "dest_relative_to_root": "configs/peanuts/packs/010015100B514000-SuperMarioWonderDS-1.0.2.dsmod.zip",
+      "notes": "Sin escritura de installed.json con verified=true falso."
+    },
+    {
+      "id": "peanuts_mk8_ds",
+      "name": "MarioKart8DeluxeDS",
+      "emulator_id": "peanuts",
+      "provider": "github_release",
+      "repo": "igawa6/eden-duo-companions",
+      "tag": "mario-kart-8-deluxe-1.0.2",
+      "asset_regex": "^0100152000022000-MarioKart8DeluxeDS-1\\.0\\.2\\.dsmod\\.zip$",
+      "pinned_version": "1.0.2",
+      "pinned_download_url": "https://github.com/igawa6/eden-duo-companions/releases/download/mario-kart-8-deluxe-1.0.2/0100152000022000-MarioKart8DeluxeDS-1.0.2.dsmod.zip",
+      "expected_sha256": null,
+      "dest_relative_to_root": "configs/peanuts/packs/0100152000022000-MarioKart8DeluxeDS-1.0.2.dsmod.zip",
+      "notes": "Sin escritura de installed.json con verified=true falso."
+    }
+  ],
+  "retroarch_cores": [
+    "mednafen_psx_libretro_android.so",
+    "mednafen_psx_hw_libretro_android.so",
+    "fceumm_libretro_android.so",
+    "fbneo_libretro_android.so",
+    "gambatte_libretro_android.so",
+    "mgba_libretro_android.so",
+    "swanstation_libretro_android.so",
+    "vba_next_libretro_android.so",
+    "snes9x_libretro_android.so"
+  ]
+}
