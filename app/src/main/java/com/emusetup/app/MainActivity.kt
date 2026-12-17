@@ -77,12 +77,28 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val colorScheme = darkColorScheme(
-            primary = Color(0xFF64B5F6),
-            secondary = Color(0xFF81C784),
-            tertiary = Color(0xFFFFB74D),
-            background = Color(0xFF0F1419),
-            surface = Color(0xFF171E26),
-            surfaceVariant = Color(0xFF222C38)
+            primary = Color(0xFF9AC5FF),
+            onPrimary = Color(0xFF081B33),
+            primaryContainer = Color(0xFF1F3554),
+            onPrimaryContainer = Color(0xFFD8E9FF),
+            secondary = Color(0xFF6EE7B7),
+            onSecondary = Color(0xFF07291C),
+            secondaryContainer = Color(0xFF122B20),
+            onSecondaryContainer = Color(0xFFA7F3D0),
+            tertiary = Color(0xFFFBBF24),
+            onTertiary = Color(0xFF2E1E00),
+            tertiaryContainer = Color(0xFF2B2110),
+            onTertiaryContainer = Color(0xFFFDE68A),
+            background = Color(0xFF0B0E14),
+            onBackground = Color(0xFFF3F6FC),
+            surface = Color(0xFF121720),
+            onSurface = Color(0xFFF3F6FC),
+            surfaceVariant = Color(0xFF18202C),
+            onSurfaceVariant = Color(0xFF94A3B8),
+            outline = Color(0xFF232C3B),
+            outlineVariant = Color(0xFF1C2432),
+            error = Color(0xFFF87171),
+            onError = Color(0xFF330808)
         )
 
         setContent {

@@ -8,11 +8,17 @@
     <string name="nav_home">Inicio</string>
     <string name="nav_emulators">Emuladores</string>
     <string name="nav_folders">Carpetas y Backups</string>
+    <string name="nav_folders_short">Carpetas</string>
     <string name="nav_controllers">Mandos</string>
     <string name="nav_summary">Configurar y Resumen</string>
+    <string name="nav_summary_short">Configurar</string>
     <string name="nav_bios">BIOS / Keys</string>
     <string name="nav_logs">Registro</string>
     <string name="nav_diagnostics">Diagnóstico F0</string>
+    <string name="settings_title">Configuración</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_version_tab">Versión</string>
     <string name="bios_privacy_notice">Solo lectura en almacenamiento compartido. Emu Setup NO incluye, descarga ni enlaza BIOS, firmware ni keys. Nunca copia, sube, muestra ni registra en logs el contenido de prod.keys, title.keys, keys.txt ni aes_keys.txt.</string>
     <string name="self_update_beta_label">Opción Beta (incluir pre-releases de GitHub)</string>
     <string name="self_update_beta_desc">Actívalo para descargar versiones beta y pre-releases desde tu repositorio de GitHub.</string>

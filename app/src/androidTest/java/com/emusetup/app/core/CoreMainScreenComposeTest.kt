@@ -3,6 +3,7 @@ package com.emusetup.app.core
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,5 +76,15 @@ class CoreMainScreenComposeTest {
         composeRule.onNodeWithText("BIOS / Keys").performClick()
         composeRule.onNodeWithText("Verificador de BIOS, firmware y keys (RF-11)").assertIsDisplayed()
         composeRule.onNodeWithText("NO incluye, descarga ni enlaza BIOS", substring = true).assertIsDisplayed()
+
+        // Abrir Configuración mediante el botón de engrane -> Developer (Registro/Diagnóstico) y About (Versión/Actualización)
+        composeRule.onNodeWithContentDescription("Configuración").performClick()
+        composeRule.onNodeWithText("Developer").assertIsDisplayed()
+        composeRule.onNodeWithText("Registro").assertIsDisplayed()
+        composeRule.onNodeWithText("Diagnóstico F0").assertIsDisplayed()
+
+        composeRule.onNodeWithText("About").performClick()
+        composeRule.onNodeWithText("Versión").assertIsDisplayed()
+        composeRule.onNodeWithText("Actualización de Emu Setup (GitHub Releases)").assertIsDisplayed()
     }
 }
