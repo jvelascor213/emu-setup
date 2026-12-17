@@ -368,6 +368,7 @@ class CoreViewModel @Inject constructor(
                 .onSuccess {
                     val eval = storageRootManager.evaluateCurrent()
                     val backups = eval.emulationRootDir?.let { ConfigBackupManager.listBackups(it) }.orEmpty()
+                    val saveBackups = eval.emulationRootDir?.let { saveBackupManager.listLocalBackups(it) }.orEmpty()
                     logger.log(
                         category = "STORAGE",
                         level = "INFO",
@@ -377,6 +378,7 @@ class CoreViewModel @Inject constructor(
                         it.copy(
                             storageEvaluation = eval,
                             backups = backups,
+                            localSaveBackups = saveBackups,
                             bannerMessage = eval.message
                         )
                     }

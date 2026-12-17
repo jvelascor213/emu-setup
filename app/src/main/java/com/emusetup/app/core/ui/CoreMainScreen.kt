@@ -436,6 +436,7 @@ fun CoreMainScreen(
                     )
                     5 -> SavesManagerSection(
                         state = state,
+                        onSelectVolume = onSelectVolume,
                         onRefreshSaves = onRefreshSaves,
                         onEnsureOrderedSaveFolders = onEnsureOrderedSaveFolders,
                         onPickCustomSaveDir = onPickCustomSaveDir,
