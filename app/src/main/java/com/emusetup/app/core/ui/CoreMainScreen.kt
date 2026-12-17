@@ -601,26 +601,33 @@ private fun EmulatorsCatalogSection(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                OutlinedButton(onClick = { onResolveRelease(row.entry.id, false) }) {
-                                    Text("Resolver fijada")
-                                }
                                 OutlinedButton(onClick = { onResolveRelease(row.entry.id, true) }) {
                                     Text("Buscar nueva (API)")
                                 }
-                                Button(onClick = {
-                                    val vc = row.versionCheck
-                                    if (vc?.status == VersionCompatibilityStatus.UPDATE_INCOMPATIBLE_REQUIRES_WARNING) {
-                                        onRequestIncompatibleDownload(row.entry.id, vc.message)
-                                    } else {
-                                        onEnqueueDownload(row.entry.id)
+                                if (row.showDownloadButton) {
+                                    Button(onClick = {
+                                        val vc = row.versionCheck
+                                        if (vc?.status == VersionCompatibilityStatus.UPDATE_INCOMPATIBLE_REQUIRES_WARNING) {
+                                            onRequestIncompatibleDownload(row.entry.id, vc.message)
+                                        } else {
+                                            onEnqueueDownload(row.entry.id)
+                                        }
+                                    }) {
+                                        Text(if (inst?.installed == true) "Descargar actualización" else "Descargar")
                                     }
-                                }) {
-                                    Text("Descargar")
                                 }
-                                if (row.persistedState?.status == "VERIFIED") {
-                                    Button(onClick = { onInstallVerifiedApk(row.entry.id) }) {
-                                        Text("Instalar APK")
+                                when (row.installButtonMode) {
+                                    InstallButtonMode.INSTALL_NEW -> {
+                                        Button(onClick = { onInstallVerifiedApk(row.entry.id) }) {
+                                            Text("Instalar APK")
+                                        }
                                     }
+                                    InstallButtonMode.REINSTALL_OR_REPAIR -> {
+                                        OutlinedButton(onClick = { onInstallVerifiedApk(row.entry.id) }) {
+                                            Text("Reinstalar / Reparar")
+                                        }
+                                    }
+                                    InstallButtonMode.NONE -> Unit
                                 }
                                 if (inst?.installed == true) {
                                     OutlinedButton(onClick = { onLaunchEmulator(vr.variant.packageId) }) {

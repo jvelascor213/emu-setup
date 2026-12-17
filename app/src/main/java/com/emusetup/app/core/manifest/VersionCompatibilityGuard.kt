@@ -16,47 +16,96 @@ data class VersionCompatibilityCheck(
 
 /**
  * Guardia de compatibilidad de versiones (RF-14):
- * avisa de nuevas versiones y bloquea la aplicación automática si el esquema de configuración
- * o el rango de versión compatible cambió respecto a la versión fijada/actual.
+ * - Compara versiones reales (SemVer/numéricas + versionCode si está disponible) para evitar falsos
+ *   avisos de actualización o intentos de downgrade (ej. `2127.1.1-googleplay` vs `2127.1.1` o instalada > disponible).
+ * - Avisa de nuevas versiones y bloquea la aplicación automática si el esquema de configuración
+ *   o el rango compatible cambió.
  */
 object VersionCompatibilityGuard {
+
+    private val dottedNumericRegex = Regex("""^\d+(?:\.\d+)+""")
 
     fun evaluate(
         installedVersion: String?,
         installedSchemaVersion: String?,
         targetVariant: EmulatorVariantEntry,
-        candidateVersion: String = targetVariant.source.pinnedVersion
+        candidateVersion: String = targetVariant.source.pinnedVersion,
+        installedVersionCode: Long? = null,
+        candidateVersionCode: Long? = null
     ): VersionCompatibilityCheck {
         if (installedVersion.isNullOrBlank()) {
             return VersionCompatibilityCheck(
                 status = VersionCompatibilityStatus.NOT_INSTALLED,
                 installedVersion = null,
                 candidateVersion = candidateVersion,
-                message = "No instalado. Se instalará versión fijada $candidateVersion."
+                message = "No instalado. Disponible versión $candidateVersion."
             )
+        }
+
+        // 1) Si ambos versionCode están disponibles, Android manda: nunca permitir downgrade.
+        if (installedVersionCode != null && candidateVersionCode != null) {
+            if (installedVersionCode > candidateVersionCode) {
+                return VersionCompatibilityCheck(
+                    status = VersionCompatibilityStatus.UP_TO_DATE,
+                    installedVersion = installedVersion,
+                    candidateVersion = candidateVersion,
+                    message = "Al día: la versión instalada ($installedVersion, code $installedVersionCode) es más reciente que la disponible ($candidateVersion, code $candidateVersionCode)."
+                )
+            }
+            if (installedVersionCode == candidateVersionCode) {
+                return VersionCompatibilityCheck(
+                    status = VersionCompatibilityStatus.UP_TO_DATE,
+                    installedVersion = installedVersion,
+                    candidateVersion = candidateVersion,
+                    message = "Al día (instalada $installedVersion)."
+                )
+            }
         }
 
         val normInstalled = normalizeVersion(installedVersion)
         val normCandidate = normalizeVersion(candidateVersion)
 
-        if (normInstalled == normCandidate) {
+        if (normInstalled.equals(normCandidate, ignoreCase = true)) {
             return VersionCompatibilityCheck(
                 status = VersionCompatibilityStatus.UP_TO_DATE,
                 installedVersion = installedVersion,
                 candidateVersion = candidateVersion,
-                message = "Ya está en la versión fijada ($installedVersion)."
+                message = "Al día (instalada $installedVersion)."
             )
+        }
+
+        // 2) Si ambas cadenas contienen versión numérica comparable (ej. 2127.1.1-googleplay vs 2127.1.1 o 1.22.1_GIT vs 1.22.1)
+        val numericInst = extractNumericCore(normInstalled)
+        val numericCand = extractNumericCore(normCandidate)
+        if (numericInst != null && numericCand != null) {
+            val cmp = compareSemverLike(numericInst, numericCand)
+            if (cmp == 0) {
+                return VersionCompatibilityCheck(
+                    status = VersionCompatibilityStatus.UP_TO_DATE,
+                    installedVersion = installedVersion,
+                    candidateVersion = candidateVersion,
+                    message = "Al día (instalada $installedVersion)."
+                )
+            }
+            if (cmp > 0) {
+                return VersionCompatibilityCheck(
+                    status = VersionCompatibilityStatus.UP_TO_DATE,
+                    installedVersion = installedVersion,
+                    candidateVersion = candidateVersion,
+                    message = "Al día: la versión instalada ($installedVersion) es más reciente que la disponible ($candidateVersion)."
+                )
+            }
         }
 
         val schemaChanged = installedSchemaVersion != null &&
             installedSchemaVersion != targetVariant.configSchemaVersion
 
         val outsideMax = targetVariant.maxCompatibleVersion?.let { max ->
-            compareSemverLike(normCandidate, normalizeVersion(max)) > 0
+            compareSemverLike(numericCand ?: normCandidate, extractNumericCore(normalizeVersion(max)) ?: normalizeVersion(max)) > 0
         } ?: false
 
         val outsideMin = targetVariant.minCompatibleVersion?.let { min ->
-            compareSemverLike(normCandidate, normalizeVersion(min)) < 0
+            compareSemverLike(numericCand ?: normCandidate, extractNumericCore(normalizeVersion(min)) ?: normalizeVersion(min)) < 0
         } ?: false
 
         return if (schemaChanged || outsideMax || outsideMin) {
@@ -72,13 +121,22 @@ object VersionCompatibilityGuard {
                 status = VersionCompatibilityStatus.UPDATE_AVAILABLE_COMPATIBLE,
                 installedVersion = installedVersion,
                 candidateVersion = candidateVersion,
-                message = "Nueva versión disponible compatible: $installedVersion -> $candidateVersion."
+                message = "Nueva versión disponible: $installedVersion -> $candidateVersion."
             )
         }
     }
 
     internal fun normalizeVersion(raw: String): String =
         raw.trim().removePrefix("v").removePrefix("V")
+
+    /**
+     * Extrae la base numérica (ej. "2127.1.1-googleplay" -> "2127.1.1", "Beta 1.10.0" -> "1.10.0", "1.22.1_GIT" -> "1.22.1").
+     * Devuelve null para hashes git como "768c84e" o etiquetas sin versión punteada ("nightly-release").
+     */
+    internal fun extractNumericCore(normalized: String): String? {
+        val cleaned = normalized.replace(Regex("^(?i)(beta|alpha|rc|release|ver)\\s*"), "")
+        return dottedNumericRegex.find(cleaned)?.value
+    }
 
     internal fun compareSemverLike(a: String, b: String): Int {
         val partsA = a.split(Regex("[^0-9]+")).filter { it.isNotEmpty() }.mapNotNull { it.toLongOrNull() }

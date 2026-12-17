@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Emu Setup</string>
     <string name="phase0_subtitle">Diagnóstico de viabilidad · Sin Shizuku · Sin ADB · Sin root</string>
-    <string name="core_subtitle">v1.0.2-beta.2 · Descarga directa · Canal Beta opcional</string>
+    <string name="core_subtitle">v1.0.2-beta.3 · Descarga directa · Canal Beta opcional</string>
 
     <!-- Navegación principal -->
     <string name="nav_home">Inicio</string>

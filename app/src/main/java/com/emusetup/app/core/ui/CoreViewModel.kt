@@ -71,7 +71,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 import javax.inject.Inject
+
+enum class InstallButtonMode {
+    NONE,
+    INSTALL_NEW,
+    REINSTALL_OR_REPAIR
+}
 
 data class EmulatorCatalogRow(
     val entry: EmulatorManifestEntry,
@@ -81,8 +88,39 @@ data class EmulatorCatalogRow(
     val versionCheck: VersionCompatibilityCheck?,
     val persistedState: EmulatorInstallStateEntity?,
     val resolvedDownloadUrl: String? = null,
-    val resolvedVersionTag: String? = null
-)
+    val resolvedVersionTag: String? = null,
+    val hasCachedApkFile: Boolean = false
+) {
+    /**
+     * Solo muestra "Descargar" si NO está instalado o si la versión instalada es inferior a la más reciente.
+     */
+    val showDownloadButton: Boolean
+        get() {
+            val isInstalled = installedRecord?.installed == true
+            if (!isInstalled) return true
+            val st = versionCheck?.status ?: return false
+            return st == com.emusetup.app.core.manifest.VersionCompatibilityStatus.UPDATE_AVAILABLE_COMPATIBLE ||
+                st == com.emusetup.app.core.manifest.VersionCompatibilityStatus.UPDATE_INCOMPATIBLE_REQUIRES_WARNING
+        }
+
+    /**
+     * Tras instalar y verificar la versión actual, reemplaza "Instalar APK" por "Reinstalar / Reparar".
+     */
+    val installButtonMode: InstallButtonMode
+        get() {
+            val st = persistedState?.status ?: return InstallButtonMode.NONE
+            if (!hasCachedApkFile || st == "DOWNGRADE_BLOCKED" || st == "FAILED" || st == "DOWNLOADING") {
+                return InstallButtonMode.NONE
+            }
+            val isInstalled = installedRecord?.installed == true
+            val isUpToDate = versionCheck?.status == com.emusetup.app.core.manifest.VersionCompatibilityStatus.UP_TO_DATE
+            return when {
+                st == "INSTALLED" || (isInstalled && isUpToDate) -> InstallButtonMode.REINSTALL_OR_REPAIR
+                st == "VERIFIED" -> InstallButtonMode.INSTALL_NEW
+                else -> InstallButtonMode.NONE
+            }
+        }
+}
 
 data class CoreUiState(
     val permissions: PermissionsState = PermissionsState(false, false, true),
@@ -210,6 +248,25 @@ class CoreViewModel @Inject constructor(
                     message = "${ev.operation} ${ev.packageId}: ${ev.status} (${ev.message ?: "sin detalle"})",
                     emulatorId = ev.emulatorId
                 )
+                if (ev.operation == "INSTALL" && ev.status == AppInstallStatus.SUCCESS) {
+                    val prev = latestInstallStates[ev.emulatorId]
+                    val installedNow = InstalledEmulatorProbe.inspectPackage(
+                        pm = appContext.packageManager,
+                        id = ev.emulatorId,
+                        displayName = ev.emulatorId,
+                        packageName = ev.packageId
+                    )
+                    if (prev != null) {
+                        installStateDao.upsert(
+                            prev.copy(
+                                status = "INSTALLED",
+                                installedVersionName = installedNow.versionName ?: prev.installedVersionName,
+                                lastMessage = "Instalado y verificado (v${installedNow.versionName ?: "?"}).",
+                                updatedAtIso = Instant.now().toString()
+                            )
+                        )
+                    }
+                }
                 _uiState.update { it.copy(bannerMessage = "${ev.emulatorId}: ${ev.status}") }
                 rebuildCatalogRows()
             }
@@ -788,14 +845,21 @@ class CoreViewModel @Inject constructor(
                     null
                 }
                 val persisted = latestInstallStates[entry.id]
+                val resolved = resolvedUrlsCache[entry.id]
+                val candidateTag = resolved?.first ?: selected?.variant?.source?.pinnedVersion
                 val verCheck = selected?.let { sel ->
                     VersionCompatibilityGuard.evaluate(
                         installedVersion = installed?.versionName,
                         installedSchemaVersion = persisted?.appliedSchemaVersion,
-                        targetVariant = sel.variant
+                        targetVariant = sel.variant,
+                        candidateVersion = candidateTag ?: sel.variant.source.pinnedVersion,
+                        installedVersionCode = installed?.versionCode
                     )
                 }
-                val resolved = resolvedUrlsCache[entry.id]
+                val apkFileExists = persisted?.downloadedApkPath
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { File(it).isFile }
+                    ?: false
                 EmulatorCatalogRow(
                     entry = entry,
                     variantResolution = variantRes,
@@ -804,7 +868,8 @@ class CoreViewModel @Inject constructor(
                     versionCheck = verCheck,
                     persistedState = persisted,
                     resolvedVersionTag = resolved?.first,
-                    resolvedDownloadUrl = resolved?.second
+                    resolvedDownloadUrl = resolved?.second,
+                    hasCachedApkFile = apkFileExists
                 )
             }
 

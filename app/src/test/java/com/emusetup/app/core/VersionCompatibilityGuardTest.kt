@@ -1,10 +1,20 @@
 package com.emusetup.app.core
 
+import com.emusetup.app.core.data.EmulatorInstallStateEntity
+import com.emusetup.app.core.manifest.EmulatorManifestEntry
 import com.emusetup.app.core.manifest.EmulatorVariantEntry
+import com.emusetup.app.core.manifest.EmulatorVariantsBlock
 import com.emusetup.app.core.manifest.ReleaseSourceSpec
+import com.emusetup.app.core.manifest.TierEvidenceEntry
+import com.emusetup.app.core.manifest.VariantResolution
 import com.emusetup.app.core.manifest.VersionCompatibilityGuard
 import com.emusetup.app.core.manifest.VersionCompatibilityStatus
+import com.emusetup.app.core.ui.EmulatorCatalogRow
+import com.emusetup.app.core.ui.InstallButtonMode
+import com.emusetup.app.phase0.model.InstalledPackageRecord
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VersionCompatibilityGuardTest {
@@ -52,5 +62,75 @@ class VersionCompatibilityGuardTest {
 
         val aboveMax = VersionCompatibilityGuard.evaluate("2.0.0", "emu-v2", variant("2.0.0", maxCompat = "2.5.0"), candidateVersion = "3.0.0")
         assertEquals(VersionCompatibilityStatus.UPDATE_INCOMPATIBLE_REQUIRES_WARNING, aboveMax.status)
+    }
+
+    @Test
+    fun azaharSuffixAndNewerInstalledVersion_areUpToDateAndPreventDowngrade() {
+        val azVariant = variant(pinned = "2127.1.1", schema = "azahar-ini-v1", minCompat = null, maxCompat = null)
+
+        // Misma base con sufijo -googleplay -> al día (no ofrece descarga)
+        val sameWithSuffix = VersionCompatibilityGuard.evaluate("2127.1.1-googleplay", null, azVariant, candidateVersion = "2127.1.1")
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, sameWithSuffix.status)
+
+        // Instalada más nueva que la disponible -> al día (evita downgrade)
+        val newerInstalled = VersionCompatibilityGuard.evaluate("2128.0-googleplay", null, azVariant, candidateVersion = "2127.1.1")
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, newerInstalled.status)
+
+        // versionCode instalado mayor que candidato -> al día (evita downgrade)
+        val higherCode = VersionCompatibilityGuard.evaluate(
+            installedVersion = "2127.1.1",
+            installedSchemaVersion = null,
+            targetVariant = azVariant,
+            candidateVersion = "2127.2.0",
+            installedVersionCode = 500L,
+            candidateVersionCode = 400L
+        )
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, higherCode.status)
+    }
+
+    @Test
+    fun catalogRow_hidesDownloadWhenUpToDate_andSwitchesInstallButtonToReinstallAfterInstall() {
+        val v = variant(pinned = "2127.1.1", minCompat = null, maxCompat = null)
+        val entry = EmulatorManifestEntry(
+            id = "azahar",
+            name = "Azahar",
+            systemIds = listOf("3ds"),
+            configTier = "AUTO",
+            configTierEvidence = TierEvidenceEntry(status = "VERIFIED", summary = "test"),
+            variants = EmulatorVariantsBlock(dual = v)
+        )
+        val sel = VariantResolution.Selected(emulatorId = "azahar", variant = v, reason = "dual")
+
+        // 1) Instalado y al día -> oculta "Descargar"; si ya se instaló y hay APK en caché -> "Reinstalar / Reparar"
+        val upToDateRow = EmulatorCatalogRow(
+            entry = entry,
+            variantResolution = sel,
+            installedRecord = InstalledPackageRecord("azahar", "Azahar", "org.azahar_emu.azahar", true, "2127.1.1", 10L, emptyList()),
+            conflictEvaluation = null,
+            versionCheck = VersionCompatibilityGuard.evaluate("2127.1.1", null, v),
+            persistedState = EmulatorInstallStateEntity("azahar", "org.azahar_emu.azahar", "dual", "INSTALLED", "/tmp/a.apk", "abc", "2127.1.1", null, "OK", "now"),
+            hasCachedApkFile = true
+        )
+        assertFalse(upToDateRow.showDownloadButton)
+        assertEquals(InstallButtonMode.REINSTALL_OR_REPAIR, upToDateRow.installButtonMode)
+
+        // 2) No instalado + APK verificado -> muestra "Descargar" y "Instalar APK"
+        val notInstalledRow = EmulatorCatalogRow(
+            entry = entry,
+            variantResolution = sel,
+            installedRecord = InstalledPackageRecord("azahar", "Azahar", "org.azahar_emu.azahar", false, null, null, emptyList()),
+            conflictEvaluation = null,
+            versionCheck = VersionCompatibilityGuard.evaluate(null, null, v),
+            persistedState = EmulatorInstallStateEntity("azahar", "org.azahar_emu.azahar", "dual", "VERIFIED", "/tmp/a.apk", "abc", "2127.1.1", null, "OK", "now"),
+            hasCachedApkFile = true
+        )
+        assertTrue(notInstalledRow.showDownloadButton)
+        assertEquals(InstallButtonMode.INSTALL_NEW, notInstalledRow.installButtonMode)
+
+        // 3) Downgrade bloqueado -> oculta botón instalar
+        val downgradeRow = upToDateRow.copy(
+            persistedState = upToDateRow.persistedState!!.copy(status = "DOWNGRADE_BLOCKED")
+        )
+        assertEquals(InstallButtonMode.NONE, downgradeRow.installButtonMode)
     }
 }

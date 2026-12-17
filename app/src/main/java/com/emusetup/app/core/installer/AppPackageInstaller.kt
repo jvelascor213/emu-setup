@@ -10,6 +10,7 @@ import com.emusetup.app.core.download.AndroidApkInspector
 import com.emusetup.app.core.download.ApkVerificationPolicy
 import com.emusetup.app.core.download.ApkVerificationResult
 import com.emusetup.app.core.download.ResumableDownloader
+import com.emusetup.app.phase0.probe.InstalledEmulatorProbe
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -163,7 +164,21 @@ class AppPackageInstaller @Inject constructor(
                 )
             ) {
                 is ApkVerificationResult.Rejected -> error(verdict.reason)
-                is ApkVerificationResult.Verified -> Unit
+                is ApkVerificationResult.Verified -> {
+                    val current = InstalledEmulatorProbe.inspectPackage(
+                        pm = context.packageManager,
+                        id = emulatorId,
+                        displayName = emulatorId,
+                        packageName = expectedPackageId
+                    )
+                    val installedCode = current.versionCode
+                    if (current.installed && installedCode != null && verdict.archiveMetadata.versionCode < installedCode) {
+                        error(
+                            "Downgrade bloqueado: el APK (v${verdict.archiveMetadata.versionName ?: "?"}, code ${verdict.archiveMetadata.versionCode}) " +
+                                "es inferior a la versión instalada (v${current.versionName ?: "?"}, code $installedCode)."
+                        )
+                    }
+                }
             }
 
             val apkSize = apkFile.length()

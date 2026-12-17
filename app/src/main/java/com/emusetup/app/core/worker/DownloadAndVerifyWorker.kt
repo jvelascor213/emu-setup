@@ -14,6 +14,7 @@ import com.emusetup.app.core.download.ApkVerificationResult
 import com.emusetup.app.core.download.DownloadFailureKind
 import com.emusetup.app.core.download.DownloadResult
 import com.emusetup.app.core.download.ResumableDownloader
+import com.emusetup.app.phase0.probe.InstalledEmulatorProbe
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
@@ -110,6 +111,36 @@ class DownloadAndVerifyWorker @AssistedInject constructor(
                         Result.failure(workDataOf(KEY_ERROR to verdict.reason))
                     }
                     is ApkVerificationResult.Verified -> {
+                        val currentInstalled = InstalledEmulatorProbe.inspectPackage(
+                            pm = applicationContext.packageManager,
+                            id = emulatorId,
+                            displayName = emulatorId,
+                            packageName = packageId
+                        )
+                        val installedCode = currentInstalled.versionCode
+                        val downloadedCode = verdict.archiveMetadata.versionCode
+                        if (currentInstalled.installed && installedCode != null && downloadedCode < installedCode) {
+                            dl.file.delete()
+                            val downgradeMsg = "Downgrade bloqueado: el APK descargado (v${verdict.archiveMetadata.versionName ?: "?"}, code $downloadedCode) " +
+                                "es inferior a la versión ya instalada (v${currentInstalled.versionName ?: "?"}, code $installedCode)."
+                            logger.log("VERIFY", "WARN", downgradeMsg, emulatorId)
+                            installStateDao.upsert(
+                                EmulatorInstallStateEntity(
+                                    emulatorId = emulatorId,
+                                    packageId = packageId,
+                                    variantId = variantId,
+                                    status = "DOWNGRADE_BLOCKED",
+                                    downloadedApkPath = null,
+                                    downloadedSha256 = null,
+                                    installedVersionName = currentInstalled.versionName,
+                                    appliedSchemaVersion = null,
+                                    lastMessage = downgradeMsg,
+                                    updatedAtIso = Instant.now().toString()
+                                )
+                            )
+                            return Result.failure(workDataOf(KEY_ERROR to downgradeMsg))
+                        }
+
                         logger.log("VERIFY", "SUCCESS", "APK descargado y verificado (packageId válido, SHA-256=${verdict.fileSha256.take(12)}...).", emulatorId)
                         installStateDao.upsert(
                             EmulatorInstallStateEntity(
