@@ -564,8 +564,8 @@ private fun EmulatorsCatalogSection(
                             val inst = row.installedRecord
                             Text(
                                 text = "Paquete: ${vr.variant.packageId} | Variante: ${vr.variant.variantId}\n" +
-                                    "Proveedor: ${vr.variant.source.provider} | Fijada: ${vr.variant.source.pinnedVersion}\n" +
-                                    "Instalada: ${if (inst?.installed == true) "v${inst.versionName} (${inst.versionCode})" else "No instalada"}",
+                                    "Proveedor: ${vr.variant.source.provider} | Referencia: ${row.resolvedVersionTag ?: vr.variant.source.pinnedVersion}\n" +
+                                    "Instalada: ${if (inst?.installed == true) "${inst.versionName ?: "?"} (code ${inst.versionCode})" else "No instalada"}",
                                 fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.labelSmall
                             )

@@ -31,7 +31,9 @@ object VersionCompatibilityGuard {
         targetVariant: EmulatorVariantEntry,
         candidateVersion: String = targetVariant.source.pinnedVersion,
         installedVersionCode: Long? = null,
-        candidateVersionCode: Long? = null
+        candidateVersionCode: Long? = null,
+        installedReleaseTag: String? = null,
+        recordedInstalledVersionCode: Long? = null
     ): VersionCompatibilityCheck {
         if (installedVersion.isNullOrBlank()) {
             return VersionCompatibilityCheck(
@@ -40,6 +42,35 @@ object VersionCompatibilityGuard {
                 candidateVersion = candidateVersion,
                 message = "No instalado. Disponible versión $candidateVersion."
             )
+        }
+
+        // 0) Coincidencia por tag de release instalado previamente (resuelve Eden 1f6734c <-> v0.2.1 y melonDS Beta 1.10.0 <-> nightly-release)
+        if (!installedReleaseTag.isNullOrBlank()) {
+            val normTag = normalizeVersion(installedReleaseTag)
+            val normCandTag = normalizeVersion(candidateVersion)
+            val codeStillCurrent = recordedInstalledVersionCode == null ||
+                installedVersionCode == null ||
+                installedVersionCode >= recordedInstalledVersionCode
+            if (codeStillCurrent) {
+                if (normTag.equals(normCandTag, ignoreCase = true)) {
+                    return VersionCompatibilityCheck(
+                        status = VersionCompatibilityStatus.UP_TO_DATE,
+                        installedVersion = installedVersion,
+                        candidateVersion = candidateVersion,
+                        message = "Al día (instalada $installedVersion · release $installedReleaseTag)."
+                    )
+                }
+                val numTag = extractNumericCore(normTag)
+                val numCand = extractNumericCore(normCandTag)
+                if (numTag != null && numCand != null && compareSemverLike(numTag, numCand) >= 0) {
+                    return VersionCompatibilityCheck(
+                        status = VersionCompatibilityStatus.UP_TO_DATE,
+                        installedVersion = installedVersion,
+                        candidateVersion = candidateVersion,
+                        message = "Al día (instalada $installedVersion · release $installedReleaseTag)."
+                    )
+                }
+            }
         }
 
         // 1) Si ambos versionCode están disponibles, Android manda: nunca permitir downgrade.

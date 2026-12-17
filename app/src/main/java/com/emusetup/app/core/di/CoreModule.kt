@@ -48,6 +48,7 @@ object CoreModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): EmuSetupDatabase =
         Room.databaseBuilder(context, EmuSetupDatabase::class.java, "emu_setup.db")
+            .addMigrations(EmuSetupDatabase.MIGRATION_1_2)
             .fallbackToDestructiveMigration()
             .build()
 

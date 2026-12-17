@@ -133,4 +133,45 @@ class VersionCompatibilityGuardTest {
         )
         assertEquals(InstallButtonMode.NONE, downgradeRow.installButtonMode)
     }
+
+    @Test
+    fun gitHashAndRollingNightlyVersions_matchInstalledReleaseTagAndUpdateWhenNewerTagAppears() {
+        // Caso real Eden: APK reporta hash git "1f6734c" pero el release instalado es "v0.2.1"
+        val edenVar = variant(pinned = "v0.2.1", schema = "eden-qt-ini-v1", minCompat = null, maxCompat = null)
+        val edenSameTag = VersionCompatibilityGuard.evaluate(
+            installedVersion = "1f6734c",
+            installedSchemaVersion = null,
+            targetVariant = edenVar,
+            candidateVersion = "v0.2.1",
+            installedVersionCode = 200L,
+            installedReleaseTag = "v0.2.1",
+            recordedInstalledVersionCode = 200L
+        )
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, edenSameTag.status)
+
+        // Cuando salga Eden v0.2.2 -> vuelve a detectar actualización
+        val edenNewerTag = VersionCompatibilityGuard.evaluate(
+            installedVersion = "1f6734c",
+            installedSchemaVersion = null,
+            targetVariant = edenVar,
+            candidateVersion = "v0.2.2",
+            installedVersionCode = 200L,
+            installedReleaseTag = "v0.2.1",
+            recordedInstalledVersionCode = 200L
+        )
+        assertEquals(VersionCompatibilityStatus.UPDATE_AVAILABLE_COMPATIBLE, edenNewerTag.status)
+
+        // Caso real melonDS: APK reporta "Beta 1.10.0 (dabf96c) GH (NIGHTLY)" y release tag es "nightly-release"
+        val melonVar = variant(pinned = "nightly-release", schema = "melonds-manual-v1", minCompat = null, maxCompat = null)
+        val melonInstalled = VersionCompatibilityGuard.evaluate(
+            installedVersion = "Beta 1.10.0 (dabf96c) GH (NIGHTLY)",
+            installedSchemaVersion = null,
+            targetVariant = melonVar,
+            candidateVersion = "nightly-release",
+            installedVersionCode = 110L,
+            installedReleaseTag = "nightly-release",
+            recordedInstalledVersionCode = 110L
+        )
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, melonInstalled.status)
+    }
 }

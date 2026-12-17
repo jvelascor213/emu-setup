@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.emusetup.app.phase0.export.ReportSanitizer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -35,7 +37,9 @@ data class EmulatorInstallStateEntity(
     val installedVersionName: String?,
     val appliedSchemaVersion: String?,
     val lastMessage: String?,
-    val updatedAtIso: String
+    val updatedAtIso: String,
+    val downloadedReleaseTag: String? = null,
+    val downloadedVersionCode: Long? = null
 )
 
 @Dao
@@ -67,12 +71,21 @@ interface EmulatorInstallStateDao {
 
 @Database(
     entities = [OperationLogEntity::class, EmulatorInstallStateEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class EmuSetupDatabase : RoomDatabase() {
     abstract fun operationLogDao(): OperationLogDao
     abstract fun installStateDao(): EmulatorInstallStateDao
+
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE emulator_install_state ADD COLUMN downloadedReleaseTag TEXT")
+                db.execSQL("ALTER TABLE emulator_install_state ADD COLUMN downloadedVersionCode INTEGER")
+            }
+        }
+    }
 }
 
 class OperationLogger(private val dao: OperationLogDao) {

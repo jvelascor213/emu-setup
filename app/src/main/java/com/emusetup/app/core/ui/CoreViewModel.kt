@@ -261,7 +261,8 @@ class CoreViewModel @Inject constructor(
                             prev.copy(
                                 status = "INSTALLED",
                                 installedVersionName = installedNow.versionName ?: prev.installedVersionName,
-                                lastMessage = "Instalado y verificado (v${installedNow.versionName ?: "?"}).",
+                                downloadedVersionCode = installedNow.versionCode ?: prev.downloadedVersionCode,
+                                lastMessage = "Instalado y verificado (${installedNow.versionName ?: "?"}).",
                                 updatedAtIso = Instant.now().toString()
                             )
                         )
@@ -758,7 +759,8 @@ class CoreViewModel @Inject constructor(
                         DownloadAndVerifyWorker.KEY_DOWNLOAD_URL to asset.downloadUrl,
                         DownloadAndVerifyWorker.KEY_FILENAME to "${emulatorId}_${asset.assetName}",
                         DownloadAndVerifyWorker.KEY_EXPECTED_SHA256 to asset.expectedSha256,
-                        DownloadAndVerifyWorker.KEY_EXPECTED_CERT_SHA256 to asset.expectedSigningCertSha256
+                        DownloadAndVerifyWorker.KEY_EXPECTED_CERT_SHA256 to asset.expectedSigningCertSha256,
+                        DownloadAndVerifyWorker.KEY_RELEASE_TAG to asset.versionTag
                     )
                 )
                 .build()
@@ -847,13 +849,38 @@ class CoreViewModel @Inject constructor(
                 val persisted = latestInstallStates[entry.id]
                 val resolved = resolvedUrlsCache[entry.id]
                 val candidateTag = resolved?.first ?: selected?.variant?.source?.pinnedVersion
+
+                // Reconoce el tag del release instalado (también para instalaciones hechas antes de esta versión)
+                val sameInstalledVersion = installed?.installed == true &&
+                    persisted != null &&
+                    (persisted.status == "INSTALLED" || persisted.status == "VERIFIED") &&
+                    !persisted.installedVersionName.isNullOrBlank() &&
+                    persisted.installedVersionName.equals(installed.versionName, ignoreCase = true)
+
+                val effectiveInstalledReleaseTag = if (sameInstalledVersion) {
+                    persisted!!.downloadedReleaseTag ?: run {
+                        val apkName = persisted.downloadedApkPath?.let { File(it).name }.orEmpty()
+                        val cand = candidateTag.orEmpty()
+                        val normCand = VersionCompatibilityGuard.normalizeVersion(cand)
+                        if (cand.isNotBlank() && (apkName.contains(cand, ignoreCase = true) || apkName.contains(normCand, ignoreCase = true))) {
+                            cand
+                        } else {
+                            null
+                        }
+                    }
+                } else {
+                    null
+                }
+
                 val verCheck = selected?.let { sel ->
                     VersionCompatibilityGuard.evaluate(
                         installedVersion = installed?.versionName,
                         installedSchemaVersion = persisted?.appliedSchemaVersion,
                         targetVariant = sel.variant,
                         candidateVersion = candidateTag ?: sel.variant.source.pinnedVersion,
-                        installedVersionCode = installed?.versionCode
+                        installedVersionCode = installed?.versionCode,
+                        installedReleaseTag = effectiveInstalledReleaseTag,
+                        recordedInstalledVersionCode = persisted?.downloadedVersionCode
                     )
                 }
                 val apkFileExists = persisted?.downloadedApkPath

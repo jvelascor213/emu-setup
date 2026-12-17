@@ -38,6 +38,7 @@ class DownloadAndVerifyWorker @AssistedInject constructor(
         val filename = inputData.getString(KEY_FILENAME) ?: "$emulatorId.apk"
         val expectedSha256 = inputData.getString(KEY_EXPECTED_SHA256)
         val expectedCert = inputData.getString(KEY_EXPECTED_CERT_SHA256)
+        val releaseTag = inputData.getString(KEY_RELEASE_TAG)
 
         val destDir = File(applicationContext.filesDir, "downloads/apks").apply { mkdirs() }
         val destFile = File(destDir, filename)
@@ -153,7 +154,9 @@ class DownloadAndVerifyWorker @AssistedInject constructor(
                                 installedVersionName = verdict.archiveMetadata.versionName,
                                 appliedSchemaVersion = null,
                                 lastMessage = "APK listo para instalar (v${verdict.archiveMetadata.versionName ?: "?"}).",
-                                updatedAtIso = Instant.now().toString()
+                                updatedAtIso = Instant.now().toString(),
+                                downloadedReleaseTag = releaseTag,
+                                downloadedVersionCode = downloadedCode
                             )
                         )
                         Result.success(workDataOf(KEY_APK_PATH to dl.file.absolutePath))
@@ -171,6 +174,7 @@ class DownloadAndVerifyWorker @AssistedInject constructor(
         const val KEY_FILENAME = "filename"
         const val KEY_EXPECTED_SHA256 = "expected_sha256"
         const val KEY_EXPECTED_CERT_SHA256 = "expected_cert_sha256"
+        const val KEY_RELEASE_TAG = "release_tag"
         const val KEY_APK_PATH = "apk_path"
         const val KEY_ERROR = "error"
     }
