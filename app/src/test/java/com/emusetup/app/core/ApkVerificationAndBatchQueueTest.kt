@@ -22,24 +22,35 @@ class ApkVerificationAndBatchQueueTest {
     )
 
     @Test
-    fun apkVerificationPolicy_enforcesMandatorySha256PackageAndCert() {
+    fun apkVerificationPolicy_allowsDirectDownloadWithoutPinnedHash_andRejectsMismatch() {
         val hash = "a".repeat(64)
         val cert = validMeta.signingCertSha256.first()
 
-        val ok = ApkVerificationPolicy.verify(hash, hash, "dev.eden.eden_emulator", cert, validMeta)
-        assertTrue(ok is ApkVerificationResult.Verified)
+        // Modo directo (por defecto): sin hash ni cert fijados NO bloquea si el APK y packageId son válidos
+        val directNoHash = ApkVerificationPolicy.verify(hash, null, "dev.eden.eden_emulator", null, validMeta)
+        assertTrue(directNoHash is ApkVerificationResult.Verified)
 
-        val missingHash = ApkVerificationPolicy.verify(hash, null, "dev.eden.eden_emulator", cert, validMeta)
-        assertEquals(ApkRejectionCode.MISSING_EXPECTED_SHA256, (missingHash as ApkVerificationResult.Rejected).code)
+        val directWithCertOnly = ApkVerificationPolicy.verify(hash, null, "dev.eden.eden_emulator", cert, validMeta)
+        assertTrue(directWithCertOnly is ApkVerificationResult.Verified)
 
-        val missingCert = ApkVerificationPolicy.verify(hash, hash, "dev.eden.eden_emulator", null, validMeta)
-        assertEquals(ApkRejectionCode.MISSING_EXPECTED_SIGNING_CERT, (missingCert as ApkVerificationResult.Rejected).code)
+        val okBoth = ApkVerificationPolicy.verify(hash, hash, "dev.eden.eden_emulator", cert, validMeta)
+        assertTrue(okBoth is ApkVerificationResult.Verified)
 
-        val wrongPkg = ApkVerificationPolicy.verify(hash, hash, "other.pkg", cert, validMeta)
+        // Si se declara un hash o cert y NO coincide, SIEMPRE rechaza
+        val wrongHash = ApkVerificationPolicy.verify(hash, "b".repeat(64), "dev.eden.eden_emulator", cert, validMeta)
+        assertEquals(ApkRejectionCode.SHA256_MISMATCH, (wrongHash as ApkVerificationResult.Rejected).code)
+
+        val wrongPkg = ApkVerificationPolicy.verify(hash, null, "other.pkg", cert, validMeta)
         assertEquals(ApkRejectionCode.PACKAGE_ID_MISMATCH, (wrongPkg as ApkVerificationResult.Rejected).code)
 
-        val wrongCert = ApkVerificationPolicy.verify(hash, hash, "dev.eden.eden_emulator", "f".repeat(64), validMeta)
+        val wrongCert = ApkVerificationPolicy.verify(hash, null, "dev.eden.eden_emulator", "f".repeat(64), validMeta)
         assertEquals(ApkRejectionCode.SIGNING_CERT_MISMATCH, (wrongCert as ApkVerificationResult.Rejected).code)
+
+        // En modo estricto (autoactualización), la ausencia de hash sigue rechazándose
+        val strictMissingHash = ApkVerificationPolicy.verify(
+            hash, null, "dev.eden.eden_emulator", cert, validMeta, requirePinnedHashes = true
+        )
+        assertEquals(ApkRejectionCode.MISSING_EXPECTED_SHA256, (strictMissingHash as ApkVerificationResult.Rejected).code)
     }
 
     @Test

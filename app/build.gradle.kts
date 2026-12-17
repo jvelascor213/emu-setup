@@ -15,8 +15,8 @@ android {
         applicationId = "com.emusetup.app"
         minSdk = 33
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.0.0"
+        versionCode = 8
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -103,9 +103,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Networking & Crypto (Ed25519)
+    // Networking
     implementation(libs.okhttp)
-    implementation(libs.tink.android)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

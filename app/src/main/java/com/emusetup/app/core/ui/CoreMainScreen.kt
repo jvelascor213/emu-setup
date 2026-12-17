@@ -65,8 +65,6 @@ fun CoreMainScreen(
     onRefresh: () -> Unit,
     onRequestManageStorage: () -> Unit,
     onRequestInstallPackages: () -> Unit,
-    onRemoteManifestUrlChange: (String) -> Unit,
-    onReloadManifestFromRemote: () -> Unit,
     onDualConfirmChange: (TriState) -> Unit,
     onAzaharGooglePlayChange: (Boolean) -> Unit,
     onIncludeOptionalChange: (Boolean) -> Unit,
@@ -276,8 +274,6 @@ fun CoreMainScreen(
                     state = state,
                     onRequestManageStorage = onRequestManageStorage,
                     onRequestInstallPackages = onRequestInstallPackages,
-                    onRemoteManifestUrlChange = onRemoteManifestUrlChange,
-                    onReloadManifestFromRemote = onReloadManifestFromRemote,
                     onDualConfirmChange = onDualConfirmChange,
                     onSelfUpdateUrlChange = onSelfUpdateUrlChange,
                     onCheckSelfUpdate = onCheckSelfUpdate,
@@ -335,8 +331,6 @@ private fun HomeWizardSection(
     state: CoreUiState,
     onRequestManageStorage: () -> Unit,
     onRequestInstallPackages: () -> Unit,
-    onRemoteManifestUrlChange: (String) -> Unit,
-    onReloadManifestFromRemote: () -> Unit,
     onDualConfirmChange: (TriState) -> Unit,
     onSelfUpdateUrlChange: (String) -> Unit,
     onCheckSelfUpdate: () -> Unit,
@@ -416,38 +410,8 @@ private fun HomeWizardSection(
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("3. Manifiesto firmado Ed25519 (RF-13)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    val loaded = state.loadedManifest
-                    if (loaded != null) {
-                        Text(
-                            "Versión: ${loaded.manifest.manifestVersion} | Origen: ${loaded.origin} | Clave: ${loaded.signatureKeyId}\n" +
-                                "Emuladores: ${loaded.manifest.emulators.size} | Perfiles: ${loaded.manifest.deviceProfiles.size} | Drivers: ${loaded.manifest.drivers.size}",
-                            fontFamily = FontFamily.Monospace,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                    state.manifestError?.let { err ->
-                        Text("Error: $err", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    }
-                    OutlinedTextField(
-                        value = state.remoteManifestUrlInput,
-                        onValueChange = onRemoteManifestUrlChange,
-                        label = { Text("URL HTTPS de manifiesto remoto (opcional)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    OutlinedButton(onClick = onReloadManifestFromRemote) {
-                        Text("Verificar y recargar manifiesto")
-                    }
-                }
-            }
-        }
-
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "4. Autoactualización de Emu Setup (GitHub Releases)",
+                        "3. Autoactualización de Emu Setup (GitHub Releases)",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -626,7 +590,7 @@ private fun EmulatorsCatalogSection(
                                         onEnqueueDownload(row.entry.id)
                                     }
                                 }) {
-                                    Text("Descargar y verificar")
+                                    Text("Descargar")
                                 }
                                 if (row.persistedState?.status == "VERIFIED") {
                                     Button(onClick = { onInstallVerifiedApk(row.entry.id) }) {

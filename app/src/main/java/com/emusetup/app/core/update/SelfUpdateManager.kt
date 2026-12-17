@@ -299,7 +299,8 @@ class AndroidSelfUpdateManager @Inject constructor(
                 expectedFileSha256 = release.expectedSha256,
                 expectedPackageId = context.packageName,
                 expectedSigningCertSha256 = ownCert,
-                archiveMetadata = archiveMeta
+                archiveMetadata = archiveMeta,
+                requirePinnedHashes = true
             )) {
                 is ApkVerificationResult.Verified -> SelfUpdateDownloadOutcome.ReadyToInstall(
                     apkFile = targetApk,

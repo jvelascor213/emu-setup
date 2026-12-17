@@ -33,8 +33,11 @@ enum class ApkRejectionCode {
 }
 
 /**
- * Verificación obligatoria antes de instalar un APK (RF-04 y requisitos de seguridad):
- * exige coincidencia de SHA-256 del archivo, packageId y certificado de firma SHA-256.
+ * Verificación de integridad de APK antes de instalar:
+ * - Siempre comprueba que el archivo es un APK válido y coincide con `expectedPackageId`.
+ * - Si se proporciona `expectedFileSha256` o `expectedSigningCertSha256`, exige que coincidan.
+ * - Cuando `requirePinnedHashes = false` (modo directo sin manifiesto firmado), la ausencia de hash
+ *   o certificado fijado NO bloquea la descarga ni la instalación.
  */
 object ApkVerificationPolicy {
 
@@ -43,21 +46,22 @@ object ApkVerificationPolicy {
         expectedFileSha256: String?,
         expectedPackageId: String,
         expectedSigningCertSha256: String?,
-        archiveMetadata: ApkArchiveMetadata?
+        archiveMetadata: ApkArchiveMetadata?,
+        requirePinnedHashes: Boolean = false
     ): ApkVerificationResult {
-        if (expectedFileSha256.isNullOrBlank()) {
+        if (requirePinnedHashes && expectedFileSha256.isNullOrBlank()) {
             return ApkVerificationResult.Rejected(
-                reason = "El manifiesto no fija expected_sha256 para $expectedPackageId; instalación bloqueada por política de seguridad.",
+                reason = "Falta expected_sha256 para $expectedPackageId en modo estricto.",
                 code = ApkRejectionCode.MISSING_EXPECTED_SHA256
             )
         }
-        if (expectedSigningCertSha256.isNullOrBlank()) {
+        if (requirePinnedHashes && expectedSigningCertSha256.isNullOrBlank()) {
             return ApkVerificationResult.Rejected(
-                reason = "El manifiesto no fija signing_cert_sha256 para $expectedPackageId; instalación bloqueada por política de seguridad.",
+                reason = "Falta signing_cert_sha256 para $expectedPackageId en modo estricto.",
                 code = ApkRejectionCode.MISSING_EXPECTED_SIGNING_CERT
             )
         }
-        if (!actualFileSha256.equals(expectedFileSha256, ignoreCase = true)) {
+        if (!expectedFileSha256.isNullOrBlank() && !actualFileSha256.equals(expectedFileSha256, ignoreCase = true)) {
             return ApkVerificationResult.Rejected(
                 reason = "SHA-256 del APK no coincide (esperado=$expectedFileSha256, real=$actualFileSha256).",
                 code = ApkRejectionCode.SHA256_MISMATCH
@@ -75,14 +79,16 @@ object ApkVerificationPolicy {
                 code = ApkRejectionCode.PACKAGE_ID_MISMATCH
             )
         }
-        val certMatches = archiveMetadata.signingCertSha256.any {
-            it.equals(expectedSigningCertSha256, ignoreCase = true)
-        }
-        if (!certMatches) {
-            return ApkVerificationResult.Rejected(
-                reason = "El certificado de firma del APK no coincide con el fingerprint fijado en el manifiesto.",
-                code = ApkRejectionCode.SIGNING_CERT_MISMATCH
-            )
+        if (!expectedSigningCertSha256.isNullOrBlank()) {
+            val certMatches = archiveMetadata.signingCertSha256.any {
+                it.equals(expectedSigningCertSha256, ignoreCase = true)
+            }
+            if (!certMatches) {
+                return ApkVerificationResult.Rejected(
+                    reason = "El certificado de firma del APK no coincide con el fingerprint esperado.",
+                    code = ApkRejectionCode.SIGNING_CERT_MISMATCH
+                )
+            }
         }
 
         return ApkVerificationResult.Verified(

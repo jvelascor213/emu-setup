@@ -88,7 +88,6 @@ data class CoreUiState(
     val permissions: PermissionsState = PermissionsState(false, false, true),
     val loadedManifest: LoadedManifest? = null,
     val manifestError: String? = null,
-    val remoteManifestUrlInput: String = "",
     val resolvedProfile: ResolvedDeviceProfile? = null,
     val userDualConfirmation: TriState = TriState.UNKNOWN,
     val useAzaharGooglePlay: Boolean = false,
@@ -206,21 +205,18 @@ class CoreViewModel @Inject constructor(
         }
     }
 
-    fun refreshPermissionsAndManifest(remoteUrl: String? = null) {
+    fun refreshPermissionsAndManifest() {
         viewModelScope.launch(Dispatchers.IO) {
             val perms = readPermissions()
             _uiState.update { it.copy(permissions = perms, isBusy = true) }
 
-            val result = manifestRepository.loadManifest(remoteManifestUrl = remoteUrl)
+            val result = manifestRepository.loadManifest()
             result.onSuccess { loaded ->
                 logger.log(
-                    category = "MANIFEST",
+                    category = "CATALOG",
                     level = "SUCCESS",
-                    message = "Manifiesto v${loaded.manifest.manifestVersion} verificado Ed25519 (${loaded.origin}, key=${loaded.signatureKeyId})."
+                    message = "Catálogo integrado cargado (v${loaded.manifest.manifestVersion}, ${loaded.manifest.emulators.size} emuladores)."
                 )
-                loaded.warning?.let { warn ->
-                    logger.log("MANIFEST", "WARN", warn)
-                }
                 val build = DisplaySignalProbe.captureBuildInfo()
                 val displays = DisplaySignalProbe.captureDisplays(appContext)
                 val profile = DeviceProfileResolver.resolve(
@@ -245,10 +241,10 @@ class CoreViewModel @Inject constructor(
                 }
                 rebuildCatalogRows()
             }.onFailure { err ->
-                logger.log("MANIFEST", "ERROR", "Error cargando manifiesto firmado: ${err.message}")
+                logger.log("CATALOG", "ERROR", "Error cargando catálogo integrado: ${err.message}")
                 _uiState.update {
                     it.copy(
-                        manifestError = err.message ?: "Error desconocido al verificar manifiesto.",
+                        manifestError = err.message ?: "Error desconocido al cargar el catálogo.",
                         isBusy = false
                     )
                 }
@@ -577,10 +573,6 @@ class CoreViewModel @Inject constructor(
         }
     }
 
-    fun setRemoteManifestUrl(url: String) {
-        _uiState.update { it.copy(remoteManifestUrlInput = url) }
-    }
-
     fun setUserDualConfirmation(value: TriState) {
         _uiState.update { it.copy(userDualConfirmation = value) }
         viewModelScope.launch(Dispatchers.IO) {
@@ -645,19 +637,21 @@ class CoreViewModel @Inject constructor(
             val row = _uiState.value.catalogRows.firstOrNull { it.entry.id == emulatorId } ?: return@launch
             val selected = row.variantResolution as? VariantResolution.Selected ?: return@launch
 
-            val assetRes = releaseProviderRegistry.resolveAsset(selected.variant.source, preferPinned = true)
+            _uiState.update { it.copy(bannerMessage = "Resolviendo descarga directa de ${row.entry.name}...") }
+
+            // Resuelve directamente el release estable desde GitHub/Forgejo/Buildbot (con fallback automático)
+            val assetRes = releaseProviderRegistry.resolveAsset(selected.variant.source, preferPinned = false)
+                .recoverCatching {
+                    releaseProviderRegistry.resolveAsset(selected.variant.source, preferPinned = true).getOrThrow()
+                }
             val asset = assetRes.getOrElse { err ->
                 logger.log("PROVIDER", "ERROR", "No se pudo resolver URL de descarga: ${err.message}", emulatorId)
                 _uiState.update { it.copy(bannerMessage = "Error resolviendo URL: ${err.message}") }
                 return@launch
             }
 
-            if (asset.expectedSha256.isNullOrBlank() || asset.expectedSigningCertSha256.isNullOrBlank()) {
-                val msg = "Descarga/instalación bloqueada por seguridad (RF-04): faltan expected_sha256 o signing_cert_sha256 fijados en el manifiesto para ${row.entry.name}."
-                logger.log("VERIFY", "WARN", msg, emulatorId)
-                _uiState.update { it.copy(bannerMessage = msg) }
-                return@launch
-            }
+            resolvedUrlsCache = resolvedUrlsCache + (emulatorId to (asset.versionTag to asset.downloadUrl))
+            rebuildCatalogRows()
 
             val req = OneTimeWorkRequestBuilder<DownloadAndVerifyWorker>()
                 .setInputData(
@@ -678,8 +672,8 @@ class CoreViewModel @Inject constructor(
                 ExistingWorkPolicy.REPLACE,
                 req
             )
-            logger.log("DOWNLOAD", "INFO", "Descarga encolada en WorkManager para ${asset.assetName}.", emulatorId)
-            _uiState.update { it.copy(bannerMessage = "Descarga encolada para ${row.entry.name}.") }
+            logger.log("DOWNLOAD", "INFO", "Descarga encolada para ${asset.assetName} (${asset.versionTag}).", emulatorId)
+            _uiState.update { it.copy(bannerMessage = "Descargando ${row.entry.name} (${asset.versionTag})...") }
         }
     }
 
@@ -689,14 +683,14 @@ class CoreViewModel @Inject constructor(
             val selected = row.variantResolution as? VariantResolution.Selected ?: return@launch
             val apkPath = row.persistedState?.downloadedApkPath
             if (apkPath.isNullOrBlank()) {
-                _uiState.update { it.copy(bannerMessage = "Primero descarga y verifica el APK de ${row.entry.name}.") }
+                _uiState.update { it.copy(bannerMessage = "Primero descarga el APK de ${row.entry.name}.") }
                 return@launch
             }
             val result = appPackageInstaller.verifyAndStartInstall(
                 emulatorId = emulatorId,
                 apkFile = File(apkPath),
                 expectedPackageId = selected.variant.packageId,
-                expectedSha256 = selected.variant.source.expectedSha256,
+                expectedSha256 = selected.variant.source.expectedSha256 ?: row.persistedState.downloadedSha256,
                 expectedSigningCertSha256 = selected.variant.source.signingCertSha256,
                 onProgress = {}
             )

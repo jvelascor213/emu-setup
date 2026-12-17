@@ -110,7 +110,7 @@ class DownloadAndVerifyWorker @AssistedInject constructor(
                         Result.failure(workDataOf(KEY_ERROR to verdict.reason))
                     }
                     is ApkVerificationResult.Verified -> {
-                        logger.log("VERIFY", "SUCCESS", "APK verificado (SHA-256 y certificado válidos).", emulatorId)
+                        logger.log("VERIFY", "SUCCESS", "APK descargado y verificado (packageId válido, SHA-256=${verdict.fileSha256.take(12)}...).", emulatorId)
                         installStateDao.upsert(
                             EmulatorInstallStateEntity(
                                 emulatorId = emulatorId,
@@ -121,7 +121,7 @@ class DownloadAndVerifyWorker @AssistedInject constructor(
                                 downloadedSha256 = dl.sha256Hex,
                                 installedVersionName = verdict.archiveMetadata.versionName,
                                 appliedSchemaVersion = null,
-                                lastMessage = "APK descargado y verificado. Listo para instalar.",
+                                lastMessage = "APK listo para instalar (v${verdict.archiveMetadata.versionName ?: "?"}).",
                                 updatedAtIso = Instant.now().toString()
                             )
                         )

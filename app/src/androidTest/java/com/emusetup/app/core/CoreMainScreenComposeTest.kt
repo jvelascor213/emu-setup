@@ -41,8 +41,6 @@ class CoreMainScreenComposeTest {
                     onRefresh = {},
                     onRequestManageStorage = {},
                     onRequestInstallPackages = {},
-                    onRemoteManifestUrlChange = {},
-                    onReloadManifestFromRemote = {},
                     onDualConfirmChange = {},
                     onAzaharGooglePlayChange = {},
                     onIncludeOptionalChange = {},

@@ -113,12 +113,6 @@ class MainActivity : ComponentActivity() {
                     onRefresh = { coreViewModel.refreshPermissionsAndManifest() },
                     onRequestManageStorage = { openManageAllFilesSettings() },
                     onRequestInstallPackages = { openInstallUnknownAppsSettings() },
-                    onRemoteManifestUrlChange = { coreViewModel.setRemoteManifestUrl(it) },
-                    onReloadManifestFromRemote = {
-                        coreViewModel.refreshPermissionsAndManifest(
-                            remoteUrl = coreState.remoteManifestUrlInput.trim().takeIf { it.isNotEmpty() }
-                        )
-                    },
                     onDualConfirmChange = { coreViewModel.setUserDualConfirmation(it) },
                     onAzaharGooglePlayChange = { coreViewModel.setUseAzaharGooglePlay(it) },
                     onIncludeOptionalChange = { coreViewModel.setIncludeOptionalEmulators(it) },

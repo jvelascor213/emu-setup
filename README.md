@@ -4,7 +4,7 @@ Aplicación Android genérica para *handhelds* de emulación (1 o 2 pantallas f�
 
 - **Sin Shizuku, sin ADB y sin root.** Solo APIs públicas de Android y permisos concedidos en pantalla.
 - **No incluye, descarga ni enlaza BIOS, firmware, keys ni ROMs.**
-- Manifiesto firmado **Ed25519** con respaldo embebido, proveedores **GitHub**, **Forgejo** y **RetroArch Buildbot**, descarga reanudable HTTPS, verificación obligatoria **SHA-256 + certificado de firma** y configuración por niveles (`AUTO`, `ASISTIDO`, `MANUAL`) con evidencia real.
+- Catálogo embebido directo (sin manifiesto firmado externo ni bloqueos), proveedores **GitHub**, **Forgejo** y **RetroArch Buildbot**, descarga reanudable HTTPS, verificación de integridad de APK/`packageId` (y certificado cuando aplica) y configuración por niveles (`AUTO`, `ASISTIDO`, `MANUAL`) con evidencia real.
 
 ## Estado por fases
 
