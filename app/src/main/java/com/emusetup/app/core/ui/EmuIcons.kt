@@ -123,6 +123,16 @@ object EmuIcons {
         }
     }
 
+    val SaveDisk: ImageVector by lazy {
+        icon("SaveDisk") {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(5f, 4f); lineTo(16f, 4f); lineTo(20f, 8f); lineTo(20f, 20f); lineTo(4f, 20f); lineTo(4f, 5f); close()
+                moveTo(8f, 4f); lineTo(8f, 9f); lineTo(15f, 9f); lineTo(15f, 4f)
+                moveTo(7.5f, 20f); lineTo(7.5f, 13.5f); lineTo(16.5f, 13.5f); lineTo(16.5f, 20f)
+            }
+        }
+    }
+
     private inline fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

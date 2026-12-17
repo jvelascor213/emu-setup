@@ -14,7 +14,8 @@ Aplicación Android genérica para *handhelds* de emulación (1 o 2 pantallas f�
 - [x] **FASE 3:** Aplicación estricta por niveles (`AUTO` → `ASISTIDO` → `MANUAL`) gobernada por manifiesto, layouts de pantalla externa (RF-09) y pantalla de resumen final con botones copiar/abrir.
 - [x] **FASE 4:** Mandos (`InputManager` hot-plug, pestaña **Mandos** con selección P1/P2 y generadores de bindings dinámicos para Azahar, Eden, Cemu y RetroArch con corrección `PA-06`).
 - [x] **FASE 5:** Verificador de BIOS/firmware/keys de solo lectura (7 sistemas mínimos, hashes citados de `libretro-database/dat/System.dat` y `docs.libretro.com`, validación sintáctica de keys con cero fuga a logs/UI y etiqueta explícita `"no verificable desde fuera de la app"` para rutas privadas).
-- [x] **FASE 6:** Endurecimiento (comprobación de espacio libre en disco, avisos RF-14 de actualizaciones incompatibles), autoactualización propia por GitHub Releases (`SHA-256` + certificado coincidente + `PackageInstaller`), pruebas de instrumentación (Room + Compose), checklist E2E en dispositivo y script de verificación de solo lectura.
+- [x] **FASE 6:** Endurecimiento (comprobación de espacio libre en disco, avisos RF-14 de actualizaciones incompatibles), autoactualización propia por GitHub Releases (`SHA-256` + certificado coincidente + `PackageInstaller` + canal Beta opcional), pruebas de instrumentación (Room + Compose), checklist E2E en dispositivo y script de verificación de solo lectura.
+- [x] **v1.1.0:** Rediseño visual oscuro estilo *handheld* (rail lateral, vista **Cuadrícula / Lista detallada**, ventana **Configuración** con **Developer** y **About → Versión**) y nueva sección **Saves** (exportar/importar por juego, emulador o todos hacia carpeta local ordenada, Google Drive vía sesión nativa Android SAF o Compartir).
 
 ## Compilación y pruebas locales
 

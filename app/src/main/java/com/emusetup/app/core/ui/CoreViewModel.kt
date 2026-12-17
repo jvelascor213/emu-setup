@@ -1,6 +1,7 @@
 package com.emusetup.app.core.ui
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
@@ -36,6 +37,15 @@ import com.emusetup.app.core.manifest.VersionCompatibilityCheck
 import com.emusetup.app.core.manifest.VersionCompatibilityGuard
 import com.emusetup.app.core.providers.ReleaseProviderRegistry
 import com.emusetup.app.core.providers.ResolvedReleaseAsset
+import com.emusetup.app.core.saves.AndroidSaveBackupManager
+import com.emusetup.app.core.saves.DetectedGameSave
+import com.emusetup.app.core.saves.LocalSaveBackupItem
+import com.emusetup.app.core.saves.PendingSaveExportRequest
+import com.emusetup.app.core.saves.SaveBackupEngine
+import com.emusetup.app.core.saves.SaveBackupScope
+import com.emusetup.app.core.saves.SaveExportResult
+import com.emusetup.app.core.saves.SaveImportResult
+import com.emusetup.app.core.saves.SaveScanReport
 import com.emusetup.app.core.storage.BackupMetadata
 import com.emusetup.app.core.storage.ConfigBackupManager
 import com.emusetup.app.core.storage.EmulationPaths
@@ -139,6 +149,9 @@ data class CoreUiState(
     val lastTieredReport: TieredExecutionReport? = null,
     val controllerState: ControllerRegistryState = ControllerRegistryState(),
     val biosReport: BiosVerificationReport? = null,
+    val saveScanReport: SaveScanReport? = null,
+    val localSaveBackups: List<LocalSaveBackupItem> = emptyList(),
+    val customSaveBackupDirUri: String? = null,
     val selfUpdateCheck: SelfUpdateCheckResult? = null,
     val selfUpdateRepoUrlInput: String = "https://api.github.com/repos/jvelascor213/emu-setup/releases?per_page=10",
     val allowBetaSelfUpdates: Boolean = false,
@@ -159,6 +172,7 @@ class CoreViewModel @Inject constructor(
     private val tieredConfigApplier: AndroidTieredConfigApplier,
     private val controllerManager: ControllerManager,
     private val biosVerifier: AndroidBiosVerifier,
+    private val saveBackupManager: AndroidSaveBackupManager,
     private val selfUpdateManager: AndroidSelfUpdateManager,
     private val installStateDao: EmulatorInstallStateDao,
     private val logger: OperationLogger
@@ -170,8 +184,12 @@ class CoreViewModel @Inject constructor(
     private val _installPrompts = MutableSharedFlow<AppInstallConfirmationPrompt>(extraBufferCapacity = 8)
     val installPrompts: SharedFlow<AppInstallConfirmationPrompt> = _installPrompts.asSharedFlow()
 
+    private val _saveShareEvents = MutableSharedFlow<Pair<String, Uri>>(extraBufferCapacity = 4)
+    val saveShareEvents: SharedFlow<Pair<String, Uri>> = _saveShareEvents.asSharedFlow()
+
     private var latestInstallStates: Map<String, EmulatorInstallStateEntity> = emptyMap()
     private var resolvedUrlsCache: Map<String, ResolvedReleaseAsset> = emptyMap()
+    private var pendingDriveExport: PendingSaveExportRequest? = null
     private var userManuallySetAzaharVariant: Boolean = false
 
     init {
@@ -181,7 +199,8 @@ class CoreViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 allowBetaSelfUpdates = selfUpdateManager.isBetaChannelEnabled(),
-                useAzaharGooglePlay = playInstalled && !vanillaInstalled
+                useAzaharGooglePlay = playInstalled && !vanillaInstalled,
+                customSaveBackupDirUri = saveBackupManager.getCustomLocalTreeUri()
             )
         }
         observeDatabase()
@@ -575,6 +594,239 @@ class CoreViewModel @Inject constructor(
                     isBusy = false,
                     bannerMessage = safeSummary
                 )
+            }
+        }
+    }
+
+    // ==================== SAVES (Importar / Exportar / Google Drive SAF / Compartir) ====================
+
+    fun refreshSaves() {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!StorageAccessProbe.hasManageExternalStorage()) {
+                _uiState.update {
+                    it.copy(bannerMessage = "Modo limitado: concede MANAGE_EXTERNAL_STORAGE para escanear e importar/exportar saves.")
+                }
+                return@launch
+            }
+            val eval = storageRootManager.evaluateCurrent()
+            val emuRoot = eval.emulationRootDir
+            if (emuRoot == null) {
+                _uiState.update { it.copy(bannerMessage = eval.message) }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true) }
+            val report = saveBackupManager.scan(emuRoot, Environment.getExternalStorageDirectory())
+            val localBackups = saveBackupManager.listLocalBackups(emuRoot)
+            val msg = "Saves escaneados: ${report.totalGames} juego(s) (${report.totalFiles} archivo(s)) · ${localBackups.size} backup(s) locales."
+            logger.log("SAVES", "INFO", msg)
+            _uiState.update {
+                it.copy(
+                    saveScanReport = report,
+                    localSaveBackups = localBackups,
+                    isBusy = false,
+                    bannerMessage = msg
+                )
+            }
+        }
+    }
+
+    fun ensureOrderedSaveFolders() {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!StorageAccessProbe.hasManageExternalStorage()) {
+                _uiState.update { it.copy(bannerMessage = "Concede MANAGE_EXTERNAL_STORAGE primero.") }
+                return@launch
+            }
+            val emuRoot = storageRootManager.evaluateCurrent().emulationRootDir ?: return@launch
+            val backupRoot = saveBackupManager.ensureOrderedFolders(emuRoot)
+            val report = saveBackupManager.scan(emuRoot, Environment.getExternalStorageDirectory())
+            val localBackups = saveBackupManager.listLocalBackups(emuRoot)
+            val msg = "Carpetas ordenadas de saves verificadas en ${backupRoot.absolutePath} y Emulation/saves/."
+            logger.log("SAVES", "SUCCESS", msg)
+            _uiState.update {
+                it.copy(
+                    saveScanReport = report,
+                    localSaveBackups = localBackups,
+                    bannerMessage = msg
+                )
+            }
+        }
+    }
+
+    fun setCustomSaveBackupTreeUri(uri: Uri?) {
+        saveBackupManager.setCustomLocalTreeUri(uri?.toString())
+        _uiState.update {
+            it.copy(
+                customSaveBackupDirUri = uri?.toString(),
+                bannerMessage = if (uri != null) {
+                    "Directorio aparte guardado para respaldos de saves."
+                } else {
+                    "Se usará el directorio local por defecto (Emulation/saves_backups/EmuSetup_Saves)."
+                }
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            logger.log("SAVES", "INFO", "Directorio local aparte actualizado (activo=${uri != null}).")
+        }
+    }
+
+    private fun resolveGamesForScope(
+        scope: SaveBackupScope,
+        emulatorId: String?,
+        gameId: String?
+    ): Pair<List<DetectedGameSave>, String?> {
+        val report = _uiState.value.saveScanReport ?: return emptyList<DetectedGameSave>() to null
+        return when (scope) {
+            SaveBackupScope.BY_GAME -> {
+                val found = report.groups.flatMap { it.games }.firstOrNull { it.id == gameId }
+                if (found != null) listOf(found) to found.gameTitle else emptyList<DetectedGameSave>() to null
+            }
+            SaveBackupScope.BY_EMULATOR -> {
+                val grp = report.groups.firstOrNull { it.emulatorId == emulatorId }
+                (grp?.games.orEmpty()) to null
+            }
+            SaveBackupScope.ALL -> {
+                report.groups.flatMap { it.games } to null
+            }
+        }
+    }
+
+    fun exportSavesToLocal(scope: SaveBackupScope, emulatorId: String? = null, gameId: String? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val emuRoot = storageRootManager.evaluateCurrent().emulationRootDir
+            if (emuRoot == null) {
+                _uiState.update { it.copy(bannerMessage = "Selecciona primero la raíz Emulation/ en Carpetas.") }
+                return@launch
+            }
+            val (games, gameTitle) = resolveGamesForScope(scope, emulatorId, gameId)
+            if (games.isEmpty()) {
+                _uiState.update { it.copy(bannerMessage = "No hay saves detectados para exportar en esta selección.") }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true, bannerMessage = "Creando respaldo ordenado de saves...") }
+            val res = saveBackupManager.exportToLocalOrCustomDir(emuRoot, scope, games, emulatorId, gameTitle)
+            val localBackups = saveBackupManager.listLocalBackups(emuRoot)
+            when (res) {
+                is SaveExportResult.Success -> {
+                    logger.log("SAVES", "SUCCESS", res.message, emulatorId)
+                    _uiState.update { it.copy(isBusy = false, localSaveBackups = localBackups, bannerMessage = res.message) }
+                }
+                is SaveExportResult.Failure -> {
+                    logger.log("SAVES", "ERROR", res.reason, emulatorId)
+                    _uiState.update { it.copy(isBusy = false, bannerMessage = res.reason) }
+                }
+            }
+        }
+    }
+
+    fun prepareDriveExport(scope: SaveBackupScope, emulatorId: String? = null, gameId: String? = null): String? {
+        val (games, gameTitle) = resolveGamesForScope(scope, emulatorId, gameId)
+        if (games.isEmpty()) {
+            _uiState.update { it.copy(bannerMessage = "No hay saves detectados para guardar en Google Drive.") }
+            return null
+        }
+        val fileName = SaveBackupEngine.suggestedZipFileName(scope, emulatorId, gameTitle)
+        pendingDriveExport = PendingSaveExportRequest(scope, emulatorId, gameId, fileName)
+        return fileName
+    }
+
+    fun completeDriveExportToUri(destinationUri: Uri) {
+        val req = pendingDriveExport ?: return
+        pendingDriveExport = null
+        viewModelScope.launch(Dispatchers.IO) {
+            val (games, gameTitle) = resolveGamesForScope(req.scope, req.emulatorId, req.gameId)
+            if (games.isEmpty()) {
+                _uiState.update { it.copy(bannerMessage = "No hay archivos de guardado para exportar.") }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true, bannerMessage = "Guardando backup ZIP en Google Drive / destino elegido...") }
+            when (val res = saveBackupManager.exportToDocumentUri(destinationUri, req.scope, games, req.emulatorId, gameTitle)) {
+                is SaveExportResult.Success -> {
+                    logger.log("SAVES", "SUCCESS", res.message, req.emulatorId)
+                    _uiState.update { it.copy(isBusy = false, bannerMessage = res.message) }
+                }
+                is SaveExportResult.Failure -> {
+                    logger.log("SAVES", "ERROR", res.reason, req.emulatorId)
+                    _uiState.update { it.copy(isBusy = false, bannerMessage = res.reason) }
+                }
+            }
+        }
+    }
+
+    fun shareSavesZip(scope: SaveBackupScope, emulatorId: String? = null, gameId: String? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val (games, gameTitle) = resolveGamesForScope(scope, emulatorId, gameId)
+            if (games.isEmpty()) {
+                _uiState.update { it.copy(bannerMessage = "No hay saves detectados para compartir.") }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true, bannerMessage = "Preparando ZIP de saves para compartir...") }
+            val (res, uri) = saveBackupManager.prepareShareableZip(scope, games, emulatorId, gameTitle)
+            if (res is SaveExportResult.Success && uri != null) {
+                logger.log("SAVES", "SUCCESS", "ZIP de saves preparado para compartir: ${res.zipFile.name}.", emulatorId)
+                _uiState.update { it.copy(isBusy = false, bannerMessage = "Abriendo selector de compartir para ${res.zipFile.name}...") }
+                _saveShareEvents.emit(res.zipFile.name to uri)
+            } else {
+                val err = (res as? SaveExportResult.Failure)?.reason ?: "No se pudo preparar el archivo para compartir."
+                logger.log("SAVES", "ERROR", err, emulatorId)
+                _uiState.update { it.copy(isBusy = false, bannerMessage = err) }
+            }
+        }
+    }
+
+    fun shareExistingLocalBackup(item: LocalSaveBackupItem) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { saveBackupManager.getShareUriForExistingFile(item.file) }
+                .onSuccess { uri -> _saveShareEvents.emit(item.displayName to uri) }
+                .onFailure { err -> _uiState.update { it.copy(bannerMessage = "Error compartiendo ${item.displayName}: ${err.message}") } }
+        }
+    }
+
+    fun importSavesFromUri(sourceUri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!StorageAccessProbe.hasManageExternalStorage()) {
+                _uiState.update { it.copy(bannerMessage = "Concede MANAGE_EXTERNAL_STORAGE para importar saves.") }
+                return@launch
+            }
+            val emuRoot = storageRootManager.evaluateCurrent().emulationRootDir
+            if (emuRoot == null) {
+                _uiState.update { it.copy(bannerMessage = "Selecciona primero la raíz Emulation/ en Carpetas.") }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true, bannerMessage = "Verificando SHA-256 e importando saves...") }
+            val primary = Environment.getExternalStorageDirectory()
+            when (val res = saveBackupManager.importFromDocumentUri(sourceUri, emuRoot, primary)) {
+                is SaveImportResult.Success -> {
+                    val report = saveBackupManager.scan(emuRoot, primary)
+                    logger.log("SAVES", "SUCCESS", res.message)
+                    _uiState.update { it.copy(isBusy = false, saveScanReport = report, bannerMessage = res.message) }
+                }
+                is SaveImportResult.Failure -> {
+                    logger.log("SAVES", "ERROR", res.reason)
+                    _uiState.update { it.copy(isBusy = false, bannerMessage = res.reason) }
+                }
+            }
+        }
+    }
+
+    fun importSavesFromLocalBackup(item: LocalSaveBackupItem) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!StorageAccessProbe.hasManageExternalStorage()) {
+                _uiState.update { it.copy(bannerMessage = "Concede MANAGE_EXTERNAL_STORAGE para importar saves.") }
+                return@launch
+            }
+            val emuRoot = storageRootManager.evaluateCurrent().emulationRootDir ?: return@launch
+            val primary = Environment.getExternalStorageDirectory()
+            _uiState.update { it.copy(isBusy = true, bannerMessage = "Restaurando ${item.displayName} con verificación SHA-256...") }
+            when (val res = saveBackupManager.importFromLocalFile(item.file, emuRoot, primary)) {
+                is SaveImportResult.Success -> {
+                    val report = saveBackupManager.scan(emuRoot, primary)
+                    logger.log("SAVES", "SUCCESS", res.message)
+                    _uiState.update { it.copy(isBusy = false, saveScanReport = report, bannerMessage = res.message) }
+                }
+                is SaveImportResult.Failure -> {
+                    logger.log("SAVES", "ERROR", res.reason)
+                    _uiState.update { it.copy(isBusy = false, bannerMessage = res.reason) }
+                }
             }
         }
     }

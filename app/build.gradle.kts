@@ -15,8 +15,8 @@ android {
         applicationId = "com.emusetup.app"
         minSdk = 33
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.0.2-beta.5"
+        versionCode = 14
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

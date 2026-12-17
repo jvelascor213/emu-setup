@@ -57,6 +57,16 @@ class CoreMainScreenComposeTest {
                     onRefreshControllers = {},
                     onSetPreferredPlayer1 = {},
                     onRunBiosVerification = {},
+                    onRefreshSaves = {},
+                    onEnsureOrderedSaveFolders = {},
+                    onPickCustomSaveDir = {},
+                    onClearCustomSaveDir = {},
+                    onExportSavesLocal = { _, _, _ -> },
+                    onExportSavesToDrive = { _, _, _ -> },
+                    onShareSavesZip = { _, _, _ -> },
+                    onImportSavesFromPicker = {},
+                    onImportLocalSaveBackup = {},
+                    onShareLocalSaveBackup = {},
                     onSelfUpdateUrlChange = {},
                     onAllowBetaSelfUpdatesChange = {},
                     onCheckSelfUpdate = {},
@@ -74,6 +84,10 @@ class CoreMainScreenComposeTest {
         composeRule.onNodeWithText("Cuadrícula").assertIsDisplayed()
         composeRule.onNodeWithText("Lista").performClick()
         composeRule.onNodeWithText("Cuadrícula").performClick()
+
+        // Navegar a Saves y comprobar gestor de saves + Google Drive SAF
+        composeRule.onNodeWithText("Saves").performClick()
+        composeRule.onNodeWithText("Gestor de Saves (Juego · Emulador · Todos)").assertIsDisplayed()
 
         // Navegar a BIOS / Keys y comprobar el aviso de solo lectura / cero fuga
         composeRule.onNodeWithText("BIOS / Keys").performClick()

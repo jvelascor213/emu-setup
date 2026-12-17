@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Emu Setup</string>
     <string name="phase0_subtitle">Diagnóstico de viabilidad · Sin Shizuku · Sin ADB · Sin root</string>
-    <string name="core_subtitle">v1.0.2-beta.5 · Descarga directa · Canal Beta opcional</string>
+    <string name="core_subtitle">v1.1.0 · Descarga directa · Gestor de Saves · Sin root</string>
 
     <!-- Navegación principal -->
     <string name="nav_home">Inicio</string>
@@ -12,6 +12,7 @@
     <string name="nav_controllers">Mandos</string>
     <string name="nav_summary">Configurar y Resumen</string>
     <string name="nav_summary_short">Configurar</string>
+    <string name="nav_saves">Saves</string>
     <string name="nav_bios">BIOS / Keys</string>
     <string name="nav_logs">Registro</string>
     <string name="nav_diagnostics">Diagnóstico F0</string>
@@ -21,6 +22,7 @@
     <string name="settings_about_version_tab">Versión</string>
     <string name="emulators_view_grid">Cuadrícula</string>
     <string name="emulators_view_list">Lista</string>
+    <string name="saves_drive_saf_hint">Organiza tus backups por juego, emulador o todos. Al pulsar "Google Drive" o "Importar ZIP", Android abre el selector nativo usando la sesión de Google Drive que ya tienes iniciada (sin cuentas de Google Cloud). Antes de sobrescribir cualquier save se crea respaldo previo automático.</string>
     <string name="bios_privacy_notice">Solo lectura en almacenamiento compartido. Emu Setup NO incluye, descarga ni enlaza BIOS, firmware ni keys. Nunca copia, sube, muestra ni registra en logs el contenido de prod.keys, title.keys, keys.txt ni aes_keys.txt.</string>
     <string name="self_update_beta_label">Opción Beta (incluir pre-releases de GitHub)</string>
     <string name="self_update_beta_desc">Actívalo para descargar versiones beta y pre-releases desde tu repositorio de GitHub.</string>

@@ -73,6 +73,36 @@ class MainActivity : ComponentActivity() {
         coreViewModel.refreshPermissionsOnly()
     }
 
+    private val pickCustomSavesDirLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            coreViewModel.setCustomSaveBackupTreeUri(uri)
+        }
+    }
+
+    private val createDriveSaveZipLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            coreViewModel.completeDriveExportToUri(uri)
+        }
+    }
+
+    private val importSaveZipLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            coreViewModel.importSavesFromUri(uri)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -124,6 +154,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(Unit) {
+                    coreViewModel.saveShareEvents.collect { (fileName, uri) ->
+                        shareZipUri(fileName, uri)
+                    }
+                }
+
                 CoreMainScreen(
                     state = coreState,
                     onRefresh = { coreViewModel.refreshPermissionsAndManifest() },
@@ -148,6 +184,27 @@ class MainActivity : ComponentActivity() {
                     onRefreshControllers = { coreViewModel.refreshControllers() },
                     onSetPreferredPlayer1 = { desc -> coreViewModel.setPreferredPlayer1(desc) },
                     onRunBiosVerification = { coreViewModel.runBiosVerification() },
+                    onRefreshSaves = { coreViewModel.refreshSaves() },
+                    onEnsureOrderedSaveFolders = { coreViewModel.ensureOrderedSaveFolders() },
+                    onPickCustomSaveDir = { pickCustomSavesDirLauncher.launch(null) },
+                    onClearCustomSaveDir = { coreViewModel.setCustomSaveBackupTreeUri(null) },
+                    onExportSavesLocal = { scope, emuId, gameId ->
+                        coreViewModel.exportSavesToLocal(scope, emuId, gameId)
+                    },
+                    onExportSavesToDrive = { scope, emuId, gameId ->
+                        val suggested = coreViewModel.prepareDriveExport(scope, emuId, gameId)
+                        if (suggested != null) {
+                            createDriveSaveZipLauncher.launch(suggested)
+                        }
+                    },
+                    onShareSavesZip = { scope, emuId, gameId ->
+                        coreViewModel.shareSavesZip(scope, emuId, gameId)
+                    },
+                    onImportSavesFromPicker = {
+                        importSaveZipLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                    },
+                    onImportLocalSaveBackup = { item -> coreViewModel.importSavesFromLocalBackup(item) },
+                    onShareLocalSaveBackup = { item -> coreViewModel.shareExistingLocalBackup(item) },
                     onSelfUpdateUrlChange = { coreViewModel.setSelfUpdateRepoUrl(it) },
                     onAllowBetaSelfUpdatesChange = { coreViewModel.setAllowBetaSelfUpdates(it) },
                     onCheckSelfUpdate = { coreViewModel.checkSelfUpdate() },
@@ -233,6 +290,20 @@ class MainActivity : ComponentActivity() {
             startActivity(intent)
         } else {
             phase0ViewModel.setStatusBanner("No se encontró actividad lanzable para $packageName.")
+        }
+    }
+
+    private fun shareZipUri(fileName: String, uri: Uri) {
+        runCatching {
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Emu Setup - Backup Saves ($fileName)")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(shareIntent, "Compartir backup de saves"))
+        }.onFailure { err ->
+            phase0ViewModel.setStatusBanner("Error compartiendo backup ZIP: ${err.message}")
         }
     }
 

@@ -69,6 +69,8 @@ import com.emusetup.app.core.config.EmulatorExecutionStatus
 import com.emusetup.app.core.config.EmulatorTierSummary
 import com.emusetup.app.core.manifest.VariantResolution
 import com.emusetup.app.core.manifest.VersionCompatibilityStatus
+import com.emusetup.app.core.saves.LocalSaveBackupItem
+import com.emusetup.app.core.saves.SaveBackupScope
 import com.emusetup.app.core.storage.BackupMetadata
 import com.emusetup.app.core.storage.StorageRootStatus
 import com.emusetup.app.core.update.SelfUpdateReleaseInfo
@@ -103,6 +105,16 @@ fun CoreMainScreen(
     onRefreshControllers: () -> Unit,
     onSetPreferredPlayer1: (descriptor: String) -> Unit,
     onRunBiosVerification: () -> Unit,
+    onRefreshSaves: () -> Unit,
+    onEnsureOrderedSaveFolders: () -> Unit,
+    onPickCustomSaveDir: () -> Unit,
+    onClearCustomSaveDir: () -> Unit,
+    onExportSavesLocal: (scope: SaveBackupScope, emulatorId: String?, gameId: String?) -> Unit,
+    onExportSavesToDrive: (scope: SaveBackupScope, emulatorId: String?, gameId: String?) -> Unit,
+    onShareSavesZip: (scope: SaveBackupScope, emulatorId: String?, gameId: String?) -> Unit,
+    onImportSavesFromPicker: () -> Unit,
+    onImportLocalSaveBackup: (LocalSaveBackupItem) -> Unit,
+    onShareLocalSaveBackup: (LocalSaveBackupItem) -> Unit,
     onSelfUpdateUrlChange: (String) -> Unit,
     onAllowBetaSelfUpdatesChange: (Boolean) -> Unit,
     onCheckSelfUpdate: () -> Unit,
@@ -122,6 +134,7 @@ fun CoreMainScreen(
         NavRailDestination(stringResource(R.string.nav_folders_short), stringResource(R.string.nav_folders), EmuIcons.Folder),
         NavRailDestination(stringResource(R.string.nav_controllers), stringResource(R.string.nav_controllers), EmuIcons.Gamepad),
         NavRailDestination(stringResource(R.string.nav_summary_short), stringResource(R.string.nav_summary), EmuIcons.Sliders),
+        NavRailDestination(stringResource(R.string.nav_saves), stringResource(R.string.nav_saves), EmuIcons.SaveDisk),
         NavRailDestination(stringResource(R.string.nav_bios), stringResource(R.string.nav_bios), EmuIcons.Key)
     )
 
@@ -421,7 +434,21 @@ fun CoreMainScreen(
                         onLaunchEmulator = onLaunchEmulator,
                         onCopyToClipboard = onCopyToClipboard
                     )
-                    5 -> BiosVerificationSection(
+                    5 -> SavesManagerSection(
+                        state = state,
+                        onRefreshSaves = onRefreshSaves,
+                        onEnsureOrderedSaveFolders = onEnsureOrderedSaveFolders,
+                        onPickCustomSaveDir = onPickCustomSaveDir,
+                        onClearCustomSaveDir = onClearCustomSaveDir,
+                        onExportLocal = onExportSavesLocal,
+                        onExportToDrive = onExportSavesToDrive,
+                        onShareZip = onShareSavesZip,
+                        onImportFromPicker = onImportSavesFromPicker,
+                        onImportLocalBackup = onImportLocalSaveBackup,
+                        onShareLocalBackup = onShareLocalSaveBackup,
+                        onLaunchEmulator = onLaunchEmulator
+                    )
+                    6 -> BiosVerificationSection(
                         state = state,
                         onRunBiosVerification = onRunBiosVerification,
                         onCopyToClipboard = onCopyToClipboard
