@@ -8,6 +8,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import android.os.Environment
+import com.emusetup.app.core.bios.AndroidBiosVerifier
+import com.emusetup.app.core.bios.BiosVerificationReport
 import com.emusetup.app.core.config.AndroidTieredConfigApplier
 import com.emusetup.app.core.config.ConfigGeneratorService
 import com.emusetup.app.core.config.GeneratedConfigOutcome
@@ -94,6 +96,7 @@ data class CoreUiState(
     val lastGeneratedConfigs: List<GeneratedConfigOutcome> = emptyList(),
     val lastTieredReport: TieredExecutionReport? = null,
     val controllerState: ControllerRegistryState = ControllerRegistryState(),
+    val biosReport: BiosVerificationReport? = null,
     val backups: List<BackupMetadata> = emptyList(),
     val operationLogs: List<OperationLogEntity> = emptyList(),
     val bannerMessage: String? = null,
@@ -110,6 +113,7 @@ class CoreViewModel @Inject constructor(
     private val configGeneratorService: ConfigGeneratorService,
     private val tieredConfigApplier: AndroidTieredConfigApplier,
     private val controllerManager: ControllerManager,
+    private val biosVerifier: AndroidBiosVerifier,
     private val installStateDao: EmulatorInstallStateDao,
     private val logger: OperationLogger
 ) : ViewModel() {
@@ -463,6 +467,41 @@ class CoreViewModel @Inject constructor(
                     logger.log("BACKUP", "ERROR", res.reason, metadata.emulatorId)
                     _uiState.update { it.copy(bannerMessage = res.reason) }
                 }
+            }
+        }
+    }
+
+    /**
+     * Escaneo estrictamente de solo lectura de BIOS/firmware/keys en la raíz Emulation/ (RF-11).
+     * Nunca copia, sube, muestra ni registra el contenido de claves.
+     */
+    fun runBiosVerification() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val hasStoragePerm = StorageAccessProbe.hasManageExternalStorage()
+            if (!hasStoragePerm) {
+                val msg = "Modo limitado: concede MANAGE_EXTERNAL_STORAGE para escanear BIOS/keys en Emulation/."
+                _uiState.update { it.copy(bannerMessage = msg) }
+                return@launch
+            }
+            val eval = storageRootManager.evaluateCurrent()
+            val emuRoot = eval.emulationRootDir
+            if (emuRoot == null) {
+                _uiState.update { it.copy(bannerMessage = eval.message) }
+                return@launch
+            }
+            _uiState.update { it.copy(isBusy = true) }
+            val report = biosVerifier.verify(
+                emulationRoot = emuRoot,
+                primarySharedStorageRoot = Environment.getExternalStorageDirectory()
+            )
+            val safeSummary = report.toSafeAuditSummary()
+            logger.log("BIOS", "INFO", safeSummary)
+            _uiState.update {
+                it.copy(
+                    biosReport = report,
+                    isBusy = false,
+                    bannerMessage = safeSummary
+                )
             }
         }
     }

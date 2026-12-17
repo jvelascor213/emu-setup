@@ -13,7 +13,7 @@ Aplicación Android genérica para *handhelds* de emulación (1 o 2 pantallas f�
 - [x] **FASE 2:** Estructura `Emulation/` (`StorageManager`, idempotente, manejo de microSD extraída/cambio UUID), motor de plantillas, 5 serializadores (INI, Qt-INI, XML, RetroArch CFG/OPT, JSON), validador de esquema, *golden files* y backups con timestamp/restauración.
 - [x] **FASE 3:** Aplicación estricta por niveles (`AUTO` → `ASISTIDO` → `MANUAL`) gobernada por manifiesto, layouts de pantalla externa (RF-09) y pantalla de resumen final con botones copiar/abrir.
 - [x] **FASE 4:** Mandos (`InputManager` hot-plug, pestaña **Mandos** con selección P1/P2 y generadores de bindings dinámicos para Azahar, Eden, Cemu y RetroArch con corrección `PA-06`).
-- [ ] **FASE 5:** Verificador de BIOS/firmware/keys de solo lectura.
+- [x] **FASE 5:** Verificador de BIOS/firmware/keys de solo lectura (7 sistemas mínimos, hashes citados de `libretro-database/dat/System.dat` y `docs.libretro.com`, validación sintáctica de keys con cero fuga a logs/UI y etiqueta explícita `"no verificable desde fuera de la app"` para rutas privadas).
 - [ ] **FASE 6:** Endurecimiento, autoactualización y documentación final.
 
 ## Compilación y pruebas locales

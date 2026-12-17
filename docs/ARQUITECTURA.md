@@ -26,6 +26,7 @@ La app:
 | D-08 | **Distribución propia por GitHub Releases + `PackageInstaller`** frente a Play Store o F-Droid: requisito cerrado del producto y compatible con `MANAGE_EXTERNAL_STORAGE` y `REQUEST_INSTALL_PACKAGES` sin restricciones de Play. |
 | D-09 | **Política estricta de almacenamiento compartido (PA-10 Opción A)** frente a degradación progresiva a `Android/data` en OEMs permisivos: garantiza comportamiento idéntico y reproducible en cualquier Android 13+ sin depender de relajaciones del firmware de AYN. |
 | D-10 | **Separar `ControllerProfileAnalyzer` y `EmulatorBindingGenerators` puros en JVM del listener `ControllerManager` (`InputManager.InputDeviceListener`)** frente a acoplar el mapeo a `InputDevice` de Android: permite probar 1/2 mandos, hot-plug y ejes reales (`AXIS_Z/RZ` vs `AXIS_RX/RY`, `AXIS_BRAKE/GAS` vs `LTRIGGER/RTRIGGER` y fallback digital) en tests unitarios rápidos y corregir `PA-06` en Azahar sin depender de hardware. |
+| D-11 | **Validación sintáctica en streaming (sin retener ni emitir valores) para `prod.keys`/`title.keys`/`keys.txt`/`aes_keys.txt` + catálogo citado de `libretro-database/dat/System.dat` para BIOS binarias** frente a hashear archivos de keys o leerlos a strings completos: cumple RF-11 sin hashes propietarios inventados y garantiza cero fuga de claves a UI, logs o excepciones. |
 
 ---
 

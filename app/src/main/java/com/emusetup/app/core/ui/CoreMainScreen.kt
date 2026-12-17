@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.emusetup.app.R
+import com.emusetup.app.core.bios.BiosCheckResult
+import com.emusetup.app.core.bios.BiosCheckStatus
 import com.emusetup.app.core.config.EmulatorExecutionStatus
 import com.emusetup.app.core.config.EmulatorTierSummary
 import com.emusetup.app.core.manifest.VariantResolution
@@ -77,6 +79,7 @@ fun CoreMainScreen(
     onApplyTieredConfiguration: () -> Unit,
     onRefreshControllers: () -> Unit,
     onSetPreferredPlayer1: (descriptor: String) -> Unit,
+    onRunBiosVerification: () -> Unit,
     onCopyToClipboard: (label: String, text: String) -> Unit,
     onRestoreBackup: (BackupMetadata) -> Unit,
     onExportLogs: () -> Unit,
@@ -89,6 +92,7 @@ fun CoreMainScreen(
         stringResource(R.string.nav_folders),
         stringResource(R.string.nav_controllers),
         stringResource(R.string.nav_summary),
+        stringResource(R.string.nav_bios),
         stringResource(R.string.nav_logs),
         stringResource(R.string.nav_diagnostics)
     )
@@ -183,7 +187,7 @@ fun CoreMainScreen(
                 }
             }
 
-            if (selectedSection == 6) {
+            if (selectedSection == 7) {
                 phase0Content()
                 return@Column
             }
@@ -258,7 +262,12 @@ fun CoreMainScreen(
                     onLaunchEmulator = onLaunchEmulator,
                     onCopyToClipboard = onCopyToClipboard
                 )
-                5 -> OperationLogsSection(
+                5 -> BiosVerificationSection(
+                    state = state,
+                    onRunBiosVerification = onRunBiosVerification,
+                    onCopyToClipboard = onCopyToClipboard
+                )
+                6 -> OperationLogsSection(
                     state = state,
                     onExportLogs = onExportLogs
                 )
@@ -929,6 +938,164 @@ private fun TieredEmulatorSummaryCard(
                     Text("Error: $err", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BiosVerificationSection(
+    state: CoreUiState,
+    onRunBiosVerification: () -> Unit,
+    onCopyToClipboard: (label: String, text: String) -> Unit
+) {
+    var selectedSystem by rememberSaveable { mutableStateOf("all") }
+    val systemFilters = listOf(
+        "all" to "Todos",
+        "psx" to "PSX",
+        "ps2" to "PS2",
+        "nds" to "NDS",
+        "gba" to "GBA",
+        "switch" to "Switch",
+        "wiiu" to "Wii U",
+        "3ds" to "3DS"
+    )
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Verificador de BIOS, firmware y keys (RF-11)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        stringResource(R.string.bios_privacy_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = onRunBiosVerification,
+                        enabled = !state.isBusy
+                    ) {
+                        Text("Escanear raíz Emulation/ (solo lectura)")
+                    }
+                    state.biosReport?.let { rep ->
+                        Text(
+                            "Resumen: ${rep.validCount} correctos · ${rep.missingRequiredCount} faltantes obligatorios · " +
+                                "${rep.mismatchCount} hash/formato incorrecto · ${rep.unverifiableCount} no verificables (privado)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                systemFilters.forEach { (id, label) ->
+                    FilterChip(
+                        selected = selectedSystem == id,
+                        onClick = { selectedSystem = id },
+                        label = { Text(label) }
+                    )
+                }
+            }
+        }
+
+        val itemsList = state.biosReport?.results
+            ?.filter { selectedSystem == "all" || it.systemId == selectedSystem }
+            .orEmpty()
+
+        if (state.biosReport == null) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "Pulsa \"Escanear raíz Emulation/\" para comparar nombres, tamaños y hashes (MD5/SHA-1/SHA-256) contra la base de datos de fuentes públicas citadas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+        } else {
+            items(itemsList, key = { it.entryId }) { item ->
+                BiosResultCard(item = item, onCopyToClipboard = onCopyToClipboard)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BiosResultCard(
+    item: BiosCheckResult,
+    onCopyToClipboard: (label: String, text: String) -> Unit
+) {
+    val badgeColor = when (item.status) {
+        BiosCheckStatus.VALID_PRIMARY,
+        BiosCheckStatus.VALID_ALTERNATIVE -> MaterialTheme.colorScheme.secondary
+        BiosCheckStatus.MISSING -> if (item.required) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
+        BiosCheckStatus.HASH_MISMATCH -> MaterialTheme.colorScheme.error
+        BiosCheckStatus.UNVERIFIABLE_PRIVATE -> MaterialTheme.colorScheme.tertiary
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "${item.systemDisplayName} · ${item.displayName}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    item.statusLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeColor
+                )
+            }
+            Text(
+                if (item.required) "Obligatorio" else "Opcional",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(item.detail, style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Ruta destino:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        item.expectedPlacementPath,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                TextButton(onClick = { onCopyToClipboard(item.displayName, item.expectedPlacementPath) }) {
+                    Text("Copiar ruta")
+                }
+            }
+            Text(
+                "Fuente: ${item.sourceCitation}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
