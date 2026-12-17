@@ -113,7 +113,8 @@ data class ReleaseSourceSpec(
     @SerialName("asset_regex") val assetRegex: String,
     @SerialName("pinned_download_url") val pinnedDownloadUrl: String? = null,
     @SerialName("expected_sha256") val expectedSha256: String? = null,
-    @SerialName("signing_cert_sha256") val signingCertSha256: String? = null
+    @SerialName("signing_cert_sha256") val signingCertSha256: String? = null,
+    @SerialName("known_apk_version_name") val knownApkVersionName: String? = null
 )
 
 @Serializable

@@ -163,15 +163,54 @@ class VersionCompatibilityGuardTest {
 
         // Caso real melonDS: APK reporta "Beta 1.10.0 (dabf96c) GH (NIGHTLY)" y release tag es "nightly-release"
         val melonVar = variant(pinned = "nightly-release", schema = "melonds-manual-v1", minCompat = null, maxCompat = null)
-        val melonInstalled = VersionCompatibilityGuard.evaluate(
+        // Sin Room previo: tag móvil no asume actualización falsa
+        val melonNoRoom = VersionCompatibilityGuard.evaluate(
+            installedVersion = "Beta 1.10.0 (dabf96c) GH (NIGHTLY)",
+            installedSchemaVersion = null,
+            targetVariant = melonVar,
+            candidateVersion = "nightly-release"
+        )
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, melonNoRoom.status)
+
+        // Tras consultar API: si la nightly en GitHub fue publicada ANTES de instalar -> UP_TO_DATE
+        val melonSameBuild = VersionCompatibilityGuard.evaluate(
             installedVersion = "Beta 1.10.0 (dabf96c) GH (NIGHTLY)",
             installedSchemaVersion = null,
             targetVariant = melonVar,
             candidateVersion = "nightly-release",
-            installedVersionCode = 110L,
-            installedReleaseTag = "nightly-release",
-            recordedInstalledVersionCode = 110L
+            installedLastUpdateTimeMs = 1_700_000_000_000L,
+            releasePublishedAtMs = 1_699_900_000_000L
         )
-        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, melonInstalled.status)
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, melonSameBuild.status)
+
+        // Tras consultar API: si GitHub tiene una nightly publicada DESPUÉS de instalar -> UPDATE_AVAILABLE_COMPATIBLE
+        val melonNewerBuild = VersionCompatibilityGuard.evaluate(
+            installedVersion = "Beta 1.10.0 (dabf96c) GH (NIGHTLY)",
+            installedSchemaVersion = null,
+            targetVariant = melonVar,
+            candidateVersion = "nightly-release",
+            installedLastUpdateTimeMs = 1_700_000_000_000L,
+            releasePublishedAtMs = 1_700_500_000_000L
+        )
+        assertEquals(VersionCompatibilityStatus.UPDATE_AVAILABLE_COMPATIBLE, melonNewerBuild.status)
+
+        // Caso real Eden con known_apk_version_name ("1f6734c" == "v0.2.1") incluso SIN Room previo
+        val edenKnown = edenVar.copy(source = edenVar.source.copy(knownApkVersionName = "1f6734c"))
+        val edenNoRoom = VersionCompatibilityGuard.evaluate(
+            installedVersion = "1f6734c",
+            installedSchemaVersion = null,
+            targetVariant = edenKnown,
+            candidateVersion = "v0.2.1"
+        )
+        assertEquals(VersionCompatibilityStatus.UP_TO_DATE, edenNoRoom.status)
+
+        // Y si en Forgejo sale Eden v0.2.2 -> vuelve a mostrar actualización
+        val edenNextRelease = VersionCompatibilityGuard.evaluate(
+            installedVersion = "1f6734c",
+            installedSchemaVersion = null,
+            targetVariant = edenKnown,
+            candidateVersion = "v0.2.2"
+        )
+        assertEquals(VersionCompatibilityStatus.UPDATE_AVAILABLE_COMPATIBLE, edenNextRelease.status)
     }
 }

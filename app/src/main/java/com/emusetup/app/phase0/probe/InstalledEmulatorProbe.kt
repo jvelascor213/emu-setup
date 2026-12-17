@@ -66,7 +66,8 @@ object InstalledEmulatorProbe {
                 versionName = info.versionName,
                 versionCode = info.longVersionCode,
                 signingCertSha256 = signers,
-                sharedPackageConflictNote = conflictNote
+                sharedPackageConflictNote = conflictNote,
+                lastUpdateTimeMs = info.lastUpdateTime
             )
         } catch (_: PackageManager.NameNotFoundException) {
             InstalledPackageRecord(

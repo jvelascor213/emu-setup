@@ -35,6 +35,7 @@ import com.emusetup.app.core.manifest.VariantResolver
 import com.emusetup.app.core.manifest.VersionCompatibilityCheck
 import com.emusetup.app.core.manifest.VersionCompatibilityGuard
 import com.emusetup.app.core.providers.ReleaseProviderRegistry
+import com.emusetup.app.core.providers.ResolvedReleaseAsset
 import com.emusetup.app.core.storage.BackupMetadata
 import com.emusetup.app.core.storage.ConfigBackupManager
 import com.emusetup.app.core.storage.EmulationPaths
@@ -170,7 +171,7 @@ class CoreViewModel @Inject constructor(
     val installPrompts: SharedFlow<AppInstallConfirmationPrompt> = _installPrompts.asSharedFlow()
 
     private var latestInstallStates: Map<String, EmulatorInstallStateEntity> = emptyMap()
-    private var resolvedUrlsCache: Map<String, Pair<String, String>> = emptyMap()
+    private var resolvedUrlsCache: Map<String, ResolvedReleaseAsset> = emptyMap()
     private var userManuallySetAzaharVariant: Boolean = false
 
     init {
@@ -709,7 +710,7 @@ class CoreViewModel @Inject constructor(
                 preferPinned = !checkLatestOnline
             )
             res.onSuccess { asset ->
-                resolvedUrlsCache = resolvedUrlsCache + (emulatorId to (asset.versionTag to asset.downloadUrl))
+                resolvedUrlsCache = resolvedUrlsCache + (emulatorId to asset)
                 logger.log(
                     category = "PROVIDER",
                     level = "SUCCESS",
@@ -747,7 +748,7 @@ class CoreViewModel @Inject constructor(
                 return@launch
             }
 
-            resolvedUrlsCache = resolvedUrlsCache + (emulatorId to (asset.versionTag to asset.downloadUrl))
+            resolvedUrlsCache = resolvedUrlsCache + (emulatorId to asset)
             rebuildCatalogRows()
 
             val req = OneTimeWorkRequestBuilder<DownloadAndVerifyWorker>()
@@ -848,7 +849,7 @@ class CoreViewModel @Inject constructor(
                 }
                 val persisted = latestInstallStates[entry.id]
                 val resolved = resolvedUrlsCache[entry.id]
-                val candidateTag = resolved?.first ?: selected?.variant?.source?.pinnedVersion
+                val candidateTag = resolved?.versionTag ?: selected?.variant?.source?.pinnedVersion
 
                 // Reconoce el tag del release instalado (también para instalaciones hechas antes de esta versión)
                 val sameInstalledVersion = installed?.installed == true &&
@@ -880,7 +881,9 @@ class CoreViewModel @Inject constructor(
                         candidateVersion = candidateTag ?: sel.variant.source.pinnedVersion,
                         installedVersionCode = installed?.versionCode,
                         installedReleaseTag = effectiveInstalledReleaseTag,
-                        recordedInstalledVersionCode = persisted?.downloadedVersionCode
+                        recordedInstalledVersionCode = persisted?.downloadedVersionCode,
+                        installedLastUpdateTimeMs = installed?.lastUpdateTimeMs,
+                        releasePublishedAtMs = resolved?.publishedAtMs
                     )
                 }
                 val apkFileExists = persisted?.downloadedApkPath
@@ -894,8 +897,8 @@ class CoreViewModel @Inject constructor(
                     conflictEvaluation = conflict,
                     versionCheck = verCheck,
                     persistedState = persisted,
-                    resolvedVersionTag = resolved?.first,
-                    resolvedDownloadUrl = resolved?.second,
+                    resolvedVersionTag = resolved?.versionTag,
+                    resolvedDownloadUrl = resolved?.downloadUrl,
                     hasCachedApkFile = apkFileExists
                 )
             }

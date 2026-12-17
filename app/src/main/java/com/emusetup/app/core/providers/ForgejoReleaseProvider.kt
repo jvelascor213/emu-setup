@@ -8,19 +8,22 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.time.Instant
 
 @Serializable
 internal data class ForgejoReleaseDto(
     @SerialName("tag_name") val tagName: String = "",
     val draft: Boolean = false,
     val prerelease: Boolean = false,
+    @SerialName("published_at") val publishedAt: String? = null,
     val assets: List<ForgejoAssetDto> = emptyList()
 )
 
 @Serializable
 internal data class ForgejoAssetDto(
     val name: String = "",
-    @SerialName("browser_download_url") val browserDownloadUrl: String = ""
+    @SerialName("browser_download_url") val browserDownloadUrl: String = "",
+    @SerialName("created_at") val createdAt: String? = null
 )
 
 /**
@@ -93,7 +96,8 @@ class ForgejoReleaseProvider(
                         downloadUrl = safeUrl,
                         isPrerelease = rel.prerelease,
                         expectedSha256 = if (rel.tagName == source.tag) source.expectedSha256 else null,
-                        expectedSigningCertSha256 = source.signingCertSha256
+                        expectedSigningCertSha256 = source.signingCertSha256,
+                        publishedAtMs = parseIsoToMillis(matched.createdAt ?: rel.publishedAt)
                     )
                 }
             }
@@ -121,4 +125,7 @@ class ForgejoReleaseProvider(
             }
         }
     }
+
+    private fun parseIsoToMillis(iso: String?): Long? =
+        iso?.takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
 }

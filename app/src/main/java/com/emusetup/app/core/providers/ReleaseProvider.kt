@@ -9,7 +9,8 @@ data class ResolvedReleaseAsset(
     val isPrerelease: Boolean,
     val expectedSha256: String?,
     val expectedSigningCertSha256: String?,
-    val fromPinnedFallback: Boolean = false
+    val fromPinnedFallback: Boolean = false,
+    val publishedAtMs: Long? = null
 )
 
 sealed class ReleaseProviderException(message: String) : Exception(message) {

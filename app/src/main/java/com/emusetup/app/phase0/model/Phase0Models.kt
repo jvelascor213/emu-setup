@@ -116,7 +116,8 @@ data class InstalledPackageRecord(
     val versionName: String?,
     val versionCode: Long?,
     val signingCertSha256: List<String>,
-    val sharedPackageConflictNote: String? = null
+    val sharedPackageConflictNote: String? = null,
+    val lastUpdateTimeMs: Long? = null
 )
 
 @Serializable

@@ -8,19 +8,22 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.time.Instant
 
 @Serializable
 internal data class GitHubReleaseDto(
     @SerialName("tag_name") val tagName: String = "",
     val draft: Boolean = false,
     val prerelease: Boolean = false,
+    @SerialName("published_at") val publishedAt: String? = null,
     val assets: List<GitHubAssetDto> = emptyList()
 )
 
 @Serializable
 internal data class GitHubAssetDto(
     val name: String = "",
-    @SerialName("browser_download_url") val browserDownloadUrl: String = ""
+    @SerialName("browser_download_url") val browserDownloadUrl: String = "",
+    @SerialName("updated_at") val updatedAt: String? = null
 )
 
 class GitHubReleaseProvider(
@@ -96,7 +99,8 @@ class GitHubReleaseProvider(
                         } else {
                             null
                         },
-                        expectedSigningCertSha256 = source.signingCertSha256
+                        expectedSigningCertSha256 = source.signingCertSha256,
+                        publishedAtMs = parseIsoToMillis(matched.updatedAt ?: rel.publishedAt)
                     )
                 }
             }
@@ -124,4 +128,7 @@ class GitHubReleaseProvider(
             }
         }
     }
+
+    private fun parseIsoToMillis(iso: String?): Long? =
+        iso?.takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
 }
