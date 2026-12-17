@@ -135,6 +135,8 @@ class MainActivity : ComponentActivity() {
                     onBuildEmulationTree = { coreViewModel.createOrVerifyEmulationTree() },
                     onGenerateStagedConfigs = { coreViewModel.generateStagedConfigTemplates() },
                     onApplyTieredConfiguration = { coreViewModel.applyTieredConfiguration() },
+                    onRefreshControllers = { coreViewModel.refreshControllers() },
+                    onSetPreferredPlayer1 = { desc -> coreViewModel.setPreferredPlayer1(desc) },
                     onCopyToClipboard = { label, text ->
                         val cm = getSystemService(ClipboardManager::class.java)
                         cm.setPrimaryClip(ClipData.newPlainText(label, text))

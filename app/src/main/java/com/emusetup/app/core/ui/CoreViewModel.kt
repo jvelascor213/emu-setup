@@ -17,6 +17,8 @@ import com.emusetup.app.core.data.EmulatorInstallStateDao
 import com.emusetup.app.core.data.EmulatorInstallStateEntity
 import com.emusetup.app.core.data.OperationLogEntity
 import com.emusetup.app.core.data.OperationLogger
+import com.emusetup.app.core.input.ControllerManager
+import com.emusetup.app.core.input.ControllerRegistryState
 import com.emusetup.app.core.installer.AppInstallConfirmationPrompt
 import com.emusetup.app.core.installer.AppInstallStatus
 import com.emusetup.app.core.installer.AppPackageInstaller
@@ -91,6 +93,7 @@ data class CoreUiState(
     val lastTreeBuildResult: TreeBuildResult? = null,
     val lastGeneratedConfigs: List<GeneratedConfigOutcome> = emptyList(),
     val lastTieredReport: TieredExecutionReport? = null,
+    val controllerState: ControllerRegistryState = ControllerRegistryState(),
     val backups: List<BackupMetadata> = emptyList(),
     val operationLogs: List<OperationLogEntity> = emptyList(),
     val bannerMessage: String? = null,
@@ -106,6 +109,7 @@ class CoreViewModel @Inject constructor(
     private val storageRootManager: StorageRootManager,
     private val configGeneratorService: ConfigGeneratorService,
     private val tieredConfigApplier: AndroidTieredConfigApplier,
+    private val controllerManager: ControllerManager,
     private val installStateDao: EmulatorInstallStateDao,
     private val logger: OperationLogger
 ) : ViewModel() {
@@ -122,8 +126,34 @@ class CoreViewModel @Inject constructor(
     init {
         observeDatabase()
         observeInstallerBus()
+        observeControllers()
         refreshPermissionsAndManifest()
         refreshStorageState()
+    }
+
+    private fun observeControllers() {
+        controllerManager.startObservingHotplug()
+        viewModelScope.launch {
+            controllerManager.state.collect { cState ->
+                _uiState.update { it.copy(controllerState = cState) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        controllerManager.stopObservingHotplug()
+    }
+
+    fun refreshControllers() {
+        controllerManager.refresh()
+    }
+
+    fun setPreferredPlayer1(descriptor: String) {
+        controllerManager.setPreferredPlayer1(descriptor)
+        viewModelScope.launch {
+            logger.log("INPUT", "INFO", "Jugador 1 asignado manualmente al mando con descriptor ${descriptor.take(12)}...")
+        }
     }
 
     private fun observeDatabase() {
@@ -352,20 +382,18 @@ class CoreViewModel @Inject constructor(
 
             val isDual = resolvedProfile.effectiveIsDualScreen
             val build = DisplaySignalProbe.captureBuildInfo()
-            val primaryGamepad = InputDeviceProbe.captureInputDevices().firstOrNull { it.isGamepadOrJoystick }
-            val guid = primaryGamepad?.let { g ->
-                "000000000000" + g.productId.toString(16).padStart(4, '0') +
-                    "000000000000" + g.vendorId.toString(16).padStart(4, '0')
-            } ?: "00000000000000000000000000000000"
+            val cState = controllerManager.state.value
+            val p1 = cState.player1
+            val p2 = cState.player2
 
             val effectiveEmuRootPath = emuRoot?.absolutePath ?: "/storage/emulated/0/Emulation"
             val ctx = TemplateContext(
                 emuRoot = EmulationPaths.normalizePath(effectiveEmuRootPath),
                 sdUuid = eval.activeVolume?.uuid.orEmpty(),
                 deviceName = build.model.ifBlank { "Handheld" },
-                controllerName = primaryGamepad?.name ?: "Generic Gamepad",
-                controllerDescriptor = primaryGamepad?.descriptor.orEmpty(),
-                controllerGuid = guid,
+                controllerName = p1?.name ?: "Generic Gamepad",
+                controllerDescriptor = p1?.descriptor.orEmpty(),
+                controllerGuid = p1?.edenGuid ?: "00000000000000000000000000000000",
                 isDualScreen = isDual,
                 extraVariables = mapOf(
                     "AZAHAR_LAYOUT_OPTION" to if (isDual) "1" else "2",
@@ -388,7 +416,9 @@ class CoreViewModel @Inject constructor(
                 hasStoragePermission = hasStoragePerm,
                 emulationRoot = emuRoot,
                 primarySharedStorageRoot = primarySharedRoot,
-                templateContext = ctx
+                templateContext = ctx,
+                player1 = p1,
+                player2 = p2
             )
 
             val summaryMsg = "Configuración por niveles completada: " +

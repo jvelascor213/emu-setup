@@ -2,6 +2,8 @@ package com.emusetup.app.core.config
 
 import android.content.Context
 import com.emusetup.app.core.download.ResumableDownloader
+import com.emusetup.app.core.input.ControllerProfile
+import com.emusetup.app.core.input.EmulatorBindingGenerators
 import com.emusetup.app.core.manifest.DeviceProfileEntry
 import com.emusetup.app.core.manifest.EmuManifest
 import com.emusetup.app.core.manifest.EmulatorManifestEntry
@@ -97,7 +99,9 @@ class TieredConfigEngine(
         hasStoragePermission: Boolean,
         emulationRoot: File?,
         primarySharedStorageRoot: File?,
-        templateContext: TemplateContext
+        templateContext: TemplateContext,
+        player1: ControllerProfile? = null,
+        player2: ControllerProfile? = null
     ): TieredExecutionReport {
         val tierOrder = mapOf("AUTO" to 0, "ASISTIDO" to 1, "MANUAL" to 2)
         val filtered = manifest.emulators
@@ -114,7 +118,9 @@ class TieredConfigEngine(
                 hasStoragePermission = hasStoragePermission,
                 emulationRoot = emulationRoot,
                 primarySharedStorageRoot = primarySharedStorageRoot,
-                templateContext = templateContext
+                templateContext = templateContext,
+                player1 = player1,
+                player2 = player2
             )
         }
 
@@ -135,7 +141,9 @@ class TieredConfigEngine(
         hasStoragePermission: Boolean,
         emulationRoot: File?,
         primarySharedStorageRoot: File?,
-        templateContext: TemplateContext
+        templateContext: TemplateContext,
+        player1: ControllerProfile?,
+        player2: ControllerProfile?
     ): EmulatorTierSummary {
         val useAlt = entry.id == "azahar" && useAzaharGooglePlay
         val variantRes = VariantResolver.resolve(entry, profile, useAltVariant = useAlt)
@@ -175,7 +183,8 @@ class TieredConfigEngine(
                 layoutPlan = layoutPlan,
                 renderedSteps = renderedSteps,
                 renderedManual = renderedManual,
-                privateNotice = privateNotice
+                privateNotice = privateNotice,
+                player1 = player1
             )
 
             "ASISTIDO" -> applyAssistedEmulator(
@@ -189,7 +198,9 @@ class TieredConfigEngine(
                 layoutPlan = layoutPlan,
                 renderedSteps = renderedSteps,
                 renderedManual = renderedManual,
-                privateNotice = privateNotice
+                privateNotice = privateNotice,
+                player1 = player1,
+                player2 = player2
             )
 
             else -> EmulatorTierSummary(
@@ -220,7 +231,8 @@ class TieredConfigEngine(
         layoutPlan: ExternalDisplayLayoutPlan,
         renderedSteps: List<String>,
         renderedManual: List<CopyableManualValue>,
-        privateNotice: String?
+        privateNotice: String?,
+        player1: ControllerProfile?
     ): EmulatorTierSummary {
         if (!hasStoragePermission || emulationRoot == null || primarySharedStorageRoot == null) {
             return EmulatorTierSummary(
@@ -257,8 +269,11 @@ class TieredConfigEngine(
                 }
             }
             val doc = IniSerializer.parse(rendered)
-            // Aplicar layout RF-09 de forma estructurada
+            // Aplicar layout RF-09 y bindings dinámicos del mando P1 (RF-10)
             layoutPlan.iniOverrides.forEach { (k, v) -> doc.set("Layout", k, v) }
+            if (player1 != null) {
+                EmulatorBindingGenerators.applyAzaharBindings(doc, player1)
+            }
             val serialized = doc.serialize()
 
             when (val v = ConfigSchemaValidator.validate("azahar-ini-v1", serialized)) {
@@ -316,7 +331,9 @@ class TieredConfigEngine(
         layoutPlan: ExternalDisplayLayoutPlan,
         renderedSteps: List<String>,
         renderedManual: List<CopyableManualValue>,
-        privateNotice: String?
+        privateNotice: String?,
+        player1: ControllerProfile?,
+        player2: ControllerProfile?
     ): EmulatorTierSummary {
         if (!hasStoragePermission || emulationRoot == null) {
             return EmulatorTierSummary(
@@ -343,7 +360,6 @@ class TieredConfigEngine(
 
         when (entry.id) {
             "retroarch" -> {
-                // Parte ASISTIDA: retroarch.cfg generado en Emulation/configs/retroarch/retroarch.cfg
                 stageSingleTemplate(
                     emulatorId = "retroarch",
                     assetPath = "templates/retroarch/retroarch.cfg.tpl",
@@ -354,9 +370,10 @@ class TieredConfigEngine(
                     templateContext = templateContext,
                     written = written,
                     backups = backups,
-                    errors = errors
+                    errors = errors,
+                    player1 = player1,
+                    player2 = player2
                 )
-                // Parte AUTO (almacenamiento compartido alcanzable): los 8 .opt de cores en /sdcard/RetroArch/config/
                 val cores = listOf(
                     "Beetle PSX", "Beetle PSX HW", "FCEUmm", "FinalBurn Neo",
                     "Gambatte", "mGBA", "SwanStation", "VBA Next"
@@ -384,7 +401,9 @@ class TieredConfigEngine(
                     templateContext = templateContext,
                     written = written,
                     backups = backups,
-                    errors = errors
+                    errors = errors,
+                    player1 = player1,
+                    player2 = player2
                 )
             }
             "cemu" -> {
@@ -400,18 +419,31 @@ class TieredConfigEngine(
                     backups = backups,
                     errors = errors
                 )
-                stageSingleTemplate(
-                    emulatorId = "cemu",
-                    assetPath = "templates/cemu/controller0.xml.tpl",
-                    destFile = File(EmulationPaths.emulatorConfigDir(emulationRoot, "cemu"), "controller0.xml"),
-                    schemaVersion = "cemu-controller-xml-v1",
-                    format = ConfigFormat.XML_TABS,
-                    emulationRoot = emulationRoot,
-                    templateContext = templateContext,
-                    written = written,
-                    backups = backups,
-                    errors = errors
-                )
+                if (player1 != null) {
+                    val ctrl0Xml = EmulatorBindingGenerators.generateCemuControllerXml(player1, "Wii U GamePad")
+                    if (ConfigSchemaValidator.validate("cemu-controller-xml-v1", ctrl0Xml) is SchemaValidationResult.Valid) {
+                        writeAndVerify(emulationRoot, "cemu", File(EmulationPaths.emulatorConfigDir(emulationRoot, "cemu"), "controller0.xml"), ctrl0Xml, written, backups, errors)
+                    }
+                    if (player2 != null) {
+                        val ctrl1Xml = EmulatorBindingGenerators.generateCemuControllerXml(player2, "Wii U Pro Controller")
+                        if (ConfigSchemaValidator.validate("cemu-controller-xml-v1", ctrl1Xml) is SchemaValidationResult.Valid) {
+                            writeAndVerify(emulationRoot, "cemu", File(EmulationPaths.emulatorConfigDir(emulationRoot, "cemu"), "controller1.xml"), ctrl1Xml, written, backups, errors)
+                        }
+                    }
+                } else {
+                    stageSingleTemplate(
+                        emulatorId = "cemu",
+                        assetPath = "templates/cemu/controller0.xml.tpl",
+                        destFile = File(EmulationPaths.emulatorConfigDir(emulationRoot, "cemu"), "controller0.xml"),
+                        schemaVersion = "cemu-controller-xml-v1",
+                        format = ConfigFormat.XML_TABS,
+                        emulationRoot = emulationRoot,
+                        templateContext = templateContext,
+                        written = written,
+                        backups = backups,
+                        errors = errors
+                    )
+                }
             }
             "peanuts", "banana" -> {
                 // Asegura la carpeta compartida del emulador (sin plantilla de archivo obligatoria)
@@ -463,7 +495,9 @@ class TieredConfigEngine(
         templateContext: TemplateContext,
         written: MutableList<String>,
         backups: MutableList<BackupMetadata>,
-        errors: MutableList<String>
+        errors: MutableList<String>,
+        player1: ControllerProfile? = null,
+        player2: ControllerProfile? = null
     ) {
         val raw = runCatching { templateReader.readAsset(assetPath) }.getOrElse {
             errors += "No se pudo leer '$assetPath': ${it.message}"
@@ -479,13 +513,25 @@ class TieredConfigEngine(
         val serialized = runCatching {
             when (format) {
                 ConfigFormat.INI -> IniSerializer.parse(rendered).serialize()
-                ConfigFormat.QT_INI -> QtIniSerializer.sanitizeSensitiveKeys(
-                    QtIniSerializer.parse(rendered),
-                    safeDeviceName = templateContext.deviceName
-                ).serialize()
+                ConfigFormat.QT_INI -> {
+                    val doc = QtIniSerializer.sanitizeSensitiveKeys(
+                        QtIniSerializer.parse(rendered),
+                        safeDeviceName = templateContext.deviceName
+                    )
+                    if (player1 != null) {
+                        EmulatorBindingGenerators.applyEdenBindings(doc, player1, player2)
+                    }
+                    doc.serialize()
+                }
                 ConfigFormat.XML_SPACES -> XmlConfigSerializer.parse(rendered, indentUnit = "    ").serialize()
                 ConfigFormat.XML_TABS -> XmlConfigSerializer.parse(rendered, indentUnit = "\t").serialize()
-                ConfigFormat.RETROARCH_CFG -> RetroArchCfgSerializer.parse(rendered).sanitizeDeviceSpecificAndSecrets().serialize()
+                ConfigFormat.RETROARCH_CFG -> {
+                    val doc = RetroArchCfgSerializer.parse(rendered).sanitizeDeviceSpecificAndSecrets()
+                    if (player1 != null) {
+                        EmulatorBindingGenerators.applyRetroArchBindings(doc, player1, player2)
+                    }
+                    doc.serialize()
+                }
                 ConfigFormat.RETROARCH_OPT -> RetroArchCfgSerializer.parse(rendered).serialize()
                 ConfigFormat.JSON -> JsonConfigSerializer.parse(rendered).serialize()
             }
@@ -600,7 +646,9 @@ class AndroidTieredConfigApplier @Inject constructor(
         hasStoragePermission: Boolean,
         emulationRoot: File?,
         primarySharedStorageRoot: File?,
-        templateContext: TemplateContext
+        templateContext: TemplateContext,
+        player1: ControllerProfile? = null,
+        player2: ControllerProfile? = null
     ): TieredExecutionReport = withContext(Dispatchers.IO) {
         engine.execute(
             manifest = manifest,
@@ -612,7 +660,9 @@ class AndroidTieredConfigApplier @Inject constructor(
             hasStoragePermission = hasStoragePermission,
             emulationRoot = emulationRoot,
             primarySharedStorageRoot = primarySharedStorageRoot,
-            templateContext = templateContext
+            templateContext = templateContext,
+            player1 = player1,
+            player2 = player2
         )
     }
 }

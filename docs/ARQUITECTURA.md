@@ -25,6 +25,7 @@ La app:
 | D-07 | **Permiso `QUERY_ALL_PACKAGES` + `<queries>` explícitos** frente a solo `<queries>` estático: al distribuirse fuera de Google Play (GitHub Releases), permite detectar nuevos emuladores añadidos por el manifiesto remoto sin recompilar la app. |
 | D-08 | **Distribución propia por GitHub Releases + `PackageInstaller`** frente a Play Store o F-Droid: requisito cerrado del producto y compatible con `MANAGE_EXTERNAL_STORAGE` y `REQUEST_INSTALL_PACKAGES` sin restricciones de Play. |
 | D-09 | **Política estricta de almacenamiento compartido (PA-10 Opción A)** frente a degradación progresiva a `Android/data` en OEMs permisivos: garantiza comportamiento idéntico y reproducible en cualquier Android 13+ sin depender de relajaciones del firmware de AYN. |
+| D-10 | **Separar `ControllerProfileAnalyzer` y `EmulatorBindingGenerators` puros en JVM del listener `ControllerManager` (`InputManager.InputDeviceListener`)** frente a acoplar el mapeo a `InputDevice` de Android: permite probar 1/2 mandos, hot-plug y ejes reales (`AXIS_Z/RZ` vs `AXIS_RX/RY`, `AXIS_BRAKE/GAS` vs `LTRIGGER/RTRIGGER` y fallback digital) en tests unitarios rápidos y corregir `PA-06` en Azahar sin depender de hardware. |
 
 ---
 

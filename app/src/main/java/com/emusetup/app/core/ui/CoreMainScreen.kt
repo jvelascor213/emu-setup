@@ -75,6 +75,8 @@ fun CoreMainScreen(
     onBuildEmulationTree: () -> Unit,
     onGenerateStagedConfigs: () -> Unit,
     onApplyTieredConfiguration: () -> Unit,
+    onRefreshControllers: () -> Unit,
+    onSetPreferredPlayer1: (descriptor: String) -> Unit,
     onCopyToClipboard: (label: String, text: String) -> Unit,
     onRestoreBackup: (BackupMetadata) -> Unit,
     onExportLogs: () -> Unit,
@@ -85,6 +87,7 @@ fun CoreMainScreen(
         stringResource(R.string.nav_home),
         stringResource(R.string.nav_emulators),
         stringResource(R.string.nav_folders),
+        stringResource(R.string.nav_controllers),
         stringResource(R.string.nav_summary),
         stringResource(R.string.nav_logs),
         stringResource(R.string.nav_diagnostics)
@@ -180,7 +183,7 @@ fun CoreMainScreen(
                 }
             }
 
-            if (selectedSection == 5) {
+            if (selectedSection == 6) {
                 phase0Content()
                 return@Column
             }
@@ -243,13 +246,19 @@ fun CoreMainScreen(
                     onGenerateStagedConfigs = onGenerateStagedConfigs,
                     onRequestRestoreBackup = { pendingRestore = it }
                 )
-                3 -> TieredConfigSummarySection(
+                3 -> ControllersSection(
+                    state = state,
+                    onRefreshControllers = onRefreshControllers,
+                    onSetPreferredPlayer1 = onSetPreferredPlayer1,
+                    onApplyBindingsNow = onApplyTieredConfiguration
+                )
+                4 -> TieredConfigSummarySection(
                     state = state,
                     onApplyTieredConfiguration = onApplyTieredConfiguration,
                     onLaunchEmulator = onLaunchEmulator,
                     onCopyToClipboard = onCopyToClipboard
                 )
-                4 -> OperationLogsSection(
+                5 -> OperationLogsSection(
                     state = state,
                     onExportLogs = onExportLogs
                 )
@@ -642,6 +651,107 @@ private fun FoldersTemplatesBackupsSection(
                     }
                     OutlinedButton(onClick = { onRequestRestoreBackup(backup) }) {
                         Text("Restaurar")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ControllersSection(
+    state: CoreUiState,
+    onRefreshControllers: () -> Unit,
+    onSetPreferredPlayer1: (String) -> Unit,
+    onApplyBindingsNow: () -> Unit
+) {
+    val cState = state.controllerState
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Mandos detectados (RF-10 · conexión en caliente)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Conectados: ${cState.connectedGamepads.size} mando(s). Al conectar o desconectar un mando Bluetooth/USB la lista se actualiza automáticamente y puedes generar bindings para Azahar (AUTO), Eden, Cemu y RetroArch (ASISTIDO).",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = onRefreshControllers) {
+                            Text("Reescanear mandos")
+                        }
+                        Button(
+                            enabled = cState.player1 != null,
+                            onClick = onApplyBindingsNow
+                        ) {
+                            Text("Aplicar bindings a configs")
+                        }
+                    }
+                }
+            }
+        }
+
+        if (cState.connectedGamepads.isEmpty()) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "No se detecta ningún mando gamepad/joystick activo en este momento. Conecta uno para generar bindings.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+        }
+
+        items(cState.connectedGamepads, key = { "${it.deviceId}_${it.descriptor}" }) { pad ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Jugador ${pad.slotIndex + 1} · ${pad.name}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (pad.slotIndex == 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+                        )
+                        if (pad.slotIndex > 0) {
+                            OutlinedButton(onClick = { onSetPreferredPlayer1(pad.descriptor) }) {
+                                Text("Usar como P1")
+                            }
+                        }
+                    }
+                    Text(
+                        "VID=0x${pad.vendorId.toString(16).padStart(4, '0')} PID=0x${pad.productId.toString(16).padStart(4, '0')} | external=${pad.isExternal}\n" +
+                            "Descriptor: ${pad.descriptor}\n" +
+                            "Eden GUID: ${pad.edenGuid}\n" +
+                            "Ejes: L=(${pad.axes.leftX},${pad.axes.leftY}) R=(${pad.axes.rightX},${pad.axes.rightY}) Hat=(${pad.axes.hatX},${pad.axes.hatY}) Triggers=(L=${pad.axes.leftTriggerAxis},R=${pad.axes.rightTriggerAxis})",
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+
+        if (cState.hotplugEvents.isNotEmpty()) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Eventos hot-plug recientes (${cState.hotplugEvents.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        cState.hotplugEvents.take(8).forEach { ev ->
+                            Text(
+                                "${ev.timestampIso} [${ev.eventType}] #${ev.deviceId} ${ev.deviceName ?: ""}",
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     }
                 }
             }
