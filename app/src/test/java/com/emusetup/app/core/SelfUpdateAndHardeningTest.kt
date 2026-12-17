@@ -109,6 +109,51 @@ class SelfUpdateAndHardeningTest {
     }
 
     @Test
+    fun selfUpdate_whenBetaChannelEnabled_acceptsPrereleaseAndComparesBetaSemver() = runTest {
+        val betaSha = "b".repeat(64)
+        val apkUrl = server.url("/downloads/emu-setup-1.0.2-beta.1.apk").toString()
+        val shaUrl = server.url("/downloads/SHA256SUMS.txt").toString()
+
+        val betaOnlyJson = """
+            [
+              {
+                "tag_name": "v1.0.2-beta.1",
+                "draft": false,
+                "prerelease": true,
+                "body": "Pre-release beta con canal beta",
+                "assets": [
+                  { "name": "emu-setup-1.0.2-beta.1.apk", "browser_download_url": "$apkUrl", "size": 1024 },
+                  { "name": "SHA256SUMS.txt", "browser_download_url": "$shaUrl", "size": 90 }
+                ]
+              }
+            ]
+        """.trimIndent()
+
+        val checker = SelfUpdateChecker(client, allowCleartextInTests = true)
+        val url = server.url("/repos/jvelascor213/emu-setup/releases").toString()
+
+        // Con canal beta desactivado: ignora el pre-release
+        server.enqueue(MockResponse().setResponseCode(200).setBody(betaOnlyJson))
+        val disabled = checker.checkForUpdate(url, currentVersion = "1.0.1", allowPrerelease = false)
+        assertTrue(disabled is SelfUpdateCheckResult.PrivateOrNoPublicRelease)
+
+        // Con canal beta activado: detecta v1.0.2-beta.1
+        server.enqueue(MockResponse().setResponseCode(200).setBody(betaOnlyJson))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("$betaSha  emu-setup-1.0.2-beta.1.apk\n"))
+        val enabled = checker.checkForUpdate(url, currentVersion = "1.0.1-pre.1", allowPrerelease = true)
+        assertTrue(enabled is SelfUpdateCheckResult.UpdateAvailable)
+        val avail = enabled as SelfUpdateCheckResult.UpdateAvailable
+        assertEquals("v1.0.2-beta.1", avail.release.tagName)
+        assertTrue(avail.release.isPrerelease)
+        assertFalse(avail.release.isMajorIncompatible)
+
+        // Orden SemVer de pre-releases: pre.1 < pre.2 < estable < siguiente beta
+        assertTrue(SelfUpdateChecker.compareSemver("v1.0.1-pre.2", "v1.0.1-pre.1") > 0)
+        assertTrue(SelfUpdateChecker.compareSemver("v1.0.1", "v1.0.1-pre.2") > 0)
+        assertTrue(SelfUpdateChecker.compareSemver("v1.0.2-beta.1", "v1.0.1") > 0)
+    }
+
+    @Test
     fun selfUpdate_rejectsReleaseWithoutSha256Asset_andHandlesPrivateRepo404AndRateLimit429() = runTest {
         val checker = SelfUpdateChecker(client, allowCleartextInTests = true)
         val url = server.url("/repos/jvelascor213/emu-setup/releases").toString()

@@ -102,6 +102,7 @@ data class CoreUiState(
     val biosReport: BiosVerificationReport? = null,
     val selfUpdateCheck: SelfUpdateCheckResult? = null,
     val selfUpdateRepoUrlInput: String = "https://api.github.com/repos/jvelascor213/emu-setup/releases?per_page=10",
+    val allowBetaSelfUpdates: Boolean = false,
     val backups: List<BackupMetadata> = emptyList(),
     val operationLogs: List<OperationLogEntity> = emptyList(),
     val bannerMessage: String? = null,
@@ -134,6 +135,7 @@ class CoreViewModel @Inject constructor(
     private var resolvedUrlsCache: Map<String, Pair<String, String>> = emptyMap()
 
     init {
+        _uiState.update { it.copy(allowBetaSelfUpdates = selfUpdateManager.isBetaChannelEnabled()) }
         observeDatabase()
         observeInstallerBus()
         observeControllers()
@@ -513,18 +515,45 @@ class CoreViewModel @Inject constructor(
         _uiState.update { it.copy(selfUpdateRepoUrlInput = url) }
     }
 
+    fun setAllowBetaSelfUpdates(enabled: Boolean) {
+        selfUpdateManager.setBetaChannelEnabled(enabled)
+        _uiState.update {
+            it.copy(
+                allowBetaSelfUpdates = enabled,
+                bannerMessage = if (enabled) {
+                    "Opción Beta activada: se incluirán pre-releases y betas de GitHub."
+                } else {
+                    "Opción Beta desactivada: solo se buscarán releases estables."
+                }
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            logger.log("SELF_UPDATE", "INFO", "Opción Beta (pre-releases GitHub) = $enabled.")
+        }
+    }
+
     fun checkSelfUpdate() {
         viewModelScope.launch(Dispatchers.IO) {
             selfUpdateManager.cleanupOrphanedCacheFiles()
             val url = _uiState.value.selfUpdateRepoUrlInput.trim()
                 .ifBlank { selfUpdateManager.defaultReleasesApiUrl() }
-            _uiState.update { it.copy(isBusy = true, bannerMessage = "Comprobando actualizaciones de Emu Setup...") }
-            val result = selfUpdateManager.checkForUpdate(url)
+            val allowBeta = _uiState.value.allowBetaSelfUpdates
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    bannerMessage = if (allowBeta) {
+                        "Comprobando actualizaciones (incluyendo betas/pre-releases)..."
+                    } else {
+                        "Comprobando actualizaciones estables de Emu Setup..."
+                    }
+                )
+            }
+            val result = selfUpdateManager.checkForUpdate(url, allowPrerelease = allowBeta)
             val msg = when (result) {
                 is SelfUpdateCheckResult.UpToDate ->
                     "Emu Setup está actualizado (v${result.currentVersion}, último release ${result.latestTag})."
                 is SelfUpdateCheckResult.UpdateAvailable ->
-                    "Nueva versión disponible: ${result.release.tagName} (actual v${result.currentVersion})."
+                    "Nueva versión${if (result.release.isPrerelease) " BETA/PRE-RELEASE" else ""} disponible: ${result.release.tagName} (actual v${result.currentVersion})."
                 is SelfUpdateCheckResult.PrivateOrNoPublicRelease -> result.message
                 is SelfUpdateCheckResult.Error -> result.message
             }

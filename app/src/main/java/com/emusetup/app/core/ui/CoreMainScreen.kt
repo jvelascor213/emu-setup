@@ -81,6 +81,7 @@ fun CoreMainScreen(
     onSetPreferredPlayer1: (descriptor: String) -> Unit,
     onRunBiosVerification: () -> Unit,
     onSelfUpdateUrlChange: (String) -> Unit,
+    onAllowBetaSelfUpdatesChange: (Boolean) -> Unit,
     onCheckSelfUpdate: () -> Unit,
     onInstallSelfUpdate: (SelfUpdateReleaseInfo) -> Unit,
     onCopyToClipboard: (label: String, text: String) -> Unit,
@@ -276,6 +277,7 @@ fun CoreMainScreen(
                     onRequestInstallPackages = onRequestInstallPackages,
                     onDualConfirmChange = onDualConfirmChange,
                     onSelfUpdateUrlChange = onSelfUpdateUrlChange,
+                    onAllowBetaSelfUpdatesChange = onAllowBetaSelfUpdatesChange,
                     onCheckSelfUpdate = onCheckSelfUpdate,
                     onRequestInstallSelfUpdate = { rel ->
                         if (rel.isMajorIncompatible) pendingMajorSelfUpdate = rel else onInstallSelfUpdate(rel)
@@ -333,6 +335,7 @@ private fun HomeWizardSection(
     onRequestInstallPackages: () -> Unit,
     onDualConfirmChange: (TriState) -> Unit,
     onSelfUpdateUrlChange: (String) -> Unit,
+    onAllowBetaSelfUpdatesChange: (Boolean) -> Unit,
     onCheckSelfUpdate: () -> Unit,
     onRequestInstallSelfUpdate: (SelfUpdateReleaseInfo) -> Unit
 ) {
@@ -427,6 +430,28 @@ private fun HomeWizardSection(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.self_update_beta_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                stringResource(R.string.self_update_beta_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = state.allowBetaSelfUpdates,
+                            onCheckedChange = onAllowBetaSelfUpdatesChange
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onCheckSelfUpdate, enabled = !state.isBusy) {
                             Text("Comprobar actualización")
@@ -448,7 +473,7 @@ private fun HomeWizardSection(
                             color = MaterialTheme.colorScheme.secondary
                         )
                         is SelfUpdateCheckResult.UpdateAvailable -> Text(
-                            "Disponible ${res.release.tagName} (${res.release.apkName})${if (res.release.isMajorIncompatible) " — CAMBIO MAYOR" else ""}:\n${res.release.releaseNotesSummary}",
+                            "Disponible ${res.release.tagName}${if (res.release.isPrerelease) " [BETA / PRE-RELEASE]" else ""} (${res.release.apkName})${if (res.release.isMajorIncompatible) " — CAMBIO MAYOR" else ""}:\n${res.release.releaseNotesSummary}",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (res.release.isMajorIncompatible) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )

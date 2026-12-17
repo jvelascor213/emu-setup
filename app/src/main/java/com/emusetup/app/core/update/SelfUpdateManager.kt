@@ -120,7 +120,11 @@ class SelfUpdateChecker(
             !rel.draft && (allowPrerelease || !rel.prerelease) &&
                 rel.assets.any { it.name.endsWith(".apk", ignoreCase = true) }
         } ?: return@withContext SelfUpdateCheckResult.PrivateOrNoPublicRelease(
-            "No hay releases estables con APK publicados todavía."
+            if (allowPrerelease) {
+                "No hay releases ni pre-releases/betas con APK publicados todavía."
+            } else {
+                "No hay releases estables con APK publicados todavía. Activa el canal Beta para incluir pre-releases."
+            }
         )
 
         val apkAsset = candidate.assets.first { it.name.endsWith(".apk", ignoreCase = true) }
@@ -143,7 +147,7 @@ class SelfUpdateChecker(
 
         val candidateNorm = normalizeVersion(candidate.tagName)
         val currentNorm = normalizeVersion(currentVersion)
-        val cmp = compareSemver(candidateNorm, currentNorm)
+        val cmp = compareSemver(candidate.tagName, currentVersion)
 
         if (cmp <= 0) {
             return@withContext SelfUpdateCheckResult.UpToDate(
@@ -226,7 +230,10 @@ class SelfUpdateChecker(
         fun majorOf(normalizedVersion: String): Int =
             normalizedVersion.split('.').firstOrNull()?.toIntOrNull() ?: 0
 
-        /** Devuelve >0 si `a > b`, 0 si iguales, <0 si `a < b`. */
+        /**
+         * Comparación SemVer con soporte para sufijos pre-release (`1.0.1-pre.1 < 1.0.1-pre.2 < 1.0.1 < 1.0.2-beta.1`).
+         * Devuelve >0 si `a > b`, 0 si iguales, <0 si `a < b`.
+         */
         fun compareSemver(a: String, b: String): Int {
             val pa = normalizeVersion(a).split('.').map { it.toIntOrNull() ?: 0 }
             val pb = normalizeVersion(b).split('.').map { it.toIntOrNull() ?: 0 }
@@ -236,7 +243,29 @@ class SelfUpdateChecker(
                 val vb = pb.getOrElse(i) { 0 }
                 if (va != vb) return va.compareTo(vb)
             }
+            val preA = extractPrerelease(a)
+            val preB = extractPrerelease(b)
+            if (preA == null && preB == null) return 0
+            if (preA == null) return 1 // estable > pre-release de la misma base
+            if (preB == null) return -1
+            val segsA = preA.split('.', '-')
+            val segsB = preB.split('.', '-')
+            val preLen = maxOf(segsA.size, segsB.size)
+            for (i in 0 until preLen) {
+                val sa = segsA.getOrNull(i) ?: return -1
+                val sb = segsB.getOrNull(i) ?: return 1
+                val na = sa.toIntOrNull()
+                val nb = sb.toIntOrNull()
+                val cmp = if (na != null && nb != null) na.compareTo(nb) else sa.compareTo(sb, ignoreCase = true)
+                if (cmp != 0) return cmp
+            }
             return 0
+        }
+
+        private fun extractPrerelease(raw: String): String? {
+            val cleaned = raw.trim().removePrefix("v").removePrefix("V").substringBefore("+")
+            val idx = cleaned.indexOf('-')
+            return if (idx >= 0 && idx + 1 < cleaned.length) cleaned.substring(idx + 1) else null
         }
     }
 }
@@ -250,17 +279,27 @@ class AndroidSelfUpdateManager @Inject constructor(
     private val checker = SelfUpdateChecker(httpClient)
     private val downloader = ResumableDownloader(httpClient)
     private val apkInspector = AndroidApkInspector(context.packageManager)
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun currentVersionName(): String = BuildConfig.VERSION_NAME
+
+    fun isBetaChannelEnabled(): Boolean = prefs.getBoolean(KEY_ALLOW_BETA, false)
+
+    fun setBetaChannelEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_ALLOW_BETA, enabled).apply()
+    }
 
     fun defaultReleasesApiUrl(): String =
         "https://api.github.com/repos/jvelascor213/emu-setup/releases?per_page=10"
 
-    suspend fun checkForUpdate(releasesApiUrl: String = defaultReleasesApiUrl()): SelfUpdateCheckResult =
+    suspend fun checkForUpdate(
+        releasesApiUrl: String = defaultReleasesApiUrl(),
+        allowPrerelease: Boolean = isBetaChannelEnabled()
+    ): SelfUpdateCheckResult =
         checker.checkForUpdate(
             releasesApiUrl = releasesApiUrl,
             currentVersion = BuildConfig.VERSION_NAME,
-            allowPrerelease = false
+            allowPrerelease = allowPrerelease
         )
 
     /**
@@ -346,5 +385,10 @@ class AndroidSelfUpdateManager @Inject constructor(
             }
         }
         return deleted
+    }
+
+    companion object {
+        private const val PREFS_NAME = "emu_setup_update_prefs"
+        private const val KEY_ALLOW_BETA = "allow_beta_prereleases"
     }
 }

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Emu Setup</string>
     <string name="phase0_subtitle">Diagnóstico de viabilidad · Sin Shizuku · Sin ADB · Sin root</string>
-    <string name="core_subtitle">v1.0.1 · Descarga directa · Sin Shizuku · Sin ADB · Sin root</string>
+    <string name="core_subtitle">v1.0.2-beta.1 · Descarga directa · Canal Beta opcional</string>
 
     <!-- Navegación principal -->
     <string name="nav_home">Inicio</string>
@@ -14,6 +14,8 @@
     <string name="nav_logs">Registro</string>
     <string name="nav_diagnostics">Diagnóstico F0</string>
     <string name="bios_privacy_notice">Solo lectura en almacenamiento compartido. Emu Setup NO incluye, descarga ni enlaza BIOS, firmware ni keys. Nunca copia, sube, muestra ni registra en logs el contenido de prod.keys, title.keys, keys.txt ni aes_keys.txt.</string>
+    <string name="self_update_beta_label">Opción Beta (incluir pre-releases de GitHub)</string>
+    <string name="self_update_beta_desc">Actívalo para descargar versiones beta y pre-releases desde tu repositorio de GitHub.</string>
     <string name="backup_private_limit_notice">Aviso (RF-12): Emu Setup solo respalda y restaura archivos en almacenamiento compartido. No es posible respaldar configuraciones dentro de Android/data ni /data/data.</string>
 
     <!-- Pestañas -->

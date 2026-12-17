@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
                     onSetPreferredPlayer1 = { desc -> coreViewModel.setPreferredPlayer1(desc) },
                     onRunBiosVerification = { coreViewModel.runBiosVerification() },
                     onSelfUpdateUrlChange = { coreViewModel.setSelfUpdateRepoUrl(it) },
+                    onAllowBetaSelfUpdatesChange = { coreViewModel.setAllowBetaSelfUpdates(it) },
                     onCheckSelfUpdate = { coreViewModel.checkSelfUpdate() },
                     onInstallSelfUpdate = { rel -> coreViewModel.downloadAndInstallSelfUpdate(rel) },
                     onCopyToClipboard = { label, text ->

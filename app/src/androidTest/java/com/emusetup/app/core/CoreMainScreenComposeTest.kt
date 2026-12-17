@@ -57,6 +57,7 @@ class CoreMainScreenComposeTest {
                     onSetPreferredPlayer1 = {},
                     onRunBiosVerification = {},
                     onSelfUpdateUrlChange = {},
+                    onAllowBetaSelfUpdatesChange = {},
                     onCheckSelfUpdate = {},
                     onInstallSelfUpdate = {},
                     onCopyToClipboard = { _, _ -> },
