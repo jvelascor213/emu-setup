@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Emu Setup</string>
     <string name="phase0_subtitle">Viability diagnostics · No Shizuku · No ADB · No root</string>
-    <string name="core_subtitle">v1.1.2 · Direct download · Saves Manager · No root</string>
+    <string name="core_subtitle">v1.2.0 · Direct download · Saves Manager · No root</string>
 
     <!-- Main navigation -->
     <string name="nav_home">Home</string>
