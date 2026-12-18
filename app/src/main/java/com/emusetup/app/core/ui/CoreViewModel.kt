@@ -20,6 +20,8 @@ import com.emusetup.app.core.data.EmulatorInstallStateDao
 import com.emusetup.app.core.data.EmulatorInstallStateEntity
 import com.emusetup.app.core.data.OperationLogEntity
 import com.emusetup.app.core.data.OperationLogger
+import com.emusetup.app.core.i18n.AppLanguage
+import com.emusetup.app.core.i18n.AppLanguageManager
 import com.emusetup.app.core.input.ControllerManager
 import com.emusetup.app.core.input.ControllerRegistryState
 import com.emusetup.app.core.installer.AppInstallConfirmationPrompt
@@ -155,6 +157,7 @@ data class CoreUiState(
     val selfUpdateCheck: SelfUpdateCheckResult? = null,
     val selfUpdateRepoUrlInput: String = "https://api.github.com/repos/jvelascor213/emu-setup/releases?per_page=10",
     val allowBetaSelfUpdates: Boolean = false,
+    val appLanguage: AppLanguage = AppLanguage.SPANISH,
     val backups: List<BackupMetadata> = emptyList(),
     val operationLogs: List<OperationLogEntity> = emptyList(),
     val bannerMessage: String? = null,
@@ -174,6 +177,7 @@ class CoreViewModel @Inject constructor(
     private val biosVerifier: AndroidBiosVerifier,
     private val saveBackupManager: AndroidSaveBackupManager,
     private val selfUpdateManager: AndroidSelfUpdateManager,
+    private val appLanguageManager: AppLanguageManager,
     private val installStateDao: EmulatorInstallStateDao,
     private val logger: OperationLogger
 ) : ViewModel() {
@@ -199,9 +203,15 @@ class CoreViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 allowBetaSelfUpdates = selfUpdateManager.isBetaChannelEnabled(),
+                appLanguage = appLanguageManager.currentLanguage,
                 useAzaharGooglePlay = playInstalled && !vanillaInstalled,
                 customSaveBackupDirUri = saveBackupManager.getCustomLocalTreeUri()
             )
+        }
+        viewModelScope.launch {
+            appLanguageManager.language.collect { lang ->
+                _uiState.update { it.copy(appLanguage = lang) }
+            }
         }
         observeDatabase()
         observeInstallerBus()
@@ -226,6 +236,14 @@ class CoreViewModel @Inject constructor(
 
     fun refreshControllers() {
         controllerManager.refresh()
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        appLanguageManager.setLanguage(language)
+        _uiState.update { it.copy(appLanguage = language) }
+        viewModelScope.launch {
+            logger.log("APP", "INFO", "Idioma de aplicación actualizado a ${language.tag}.")
+        }
     }
 
     fun setPreferredPlayer1(descriptor: String) {

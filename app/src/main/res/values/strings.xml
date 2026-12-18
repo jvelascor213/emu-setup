@@ -16,20 +16,255 @@
     <string name="nav_bios">BIOS / Keys</string>
     <string name="nav_logs">Registro</string>
     <string name="nav_diagnostics">Diagnóstico F0</string>
+
+    <!-- Cabecera y badges -->
+    <string name="badge_direct_download">Descarga directa</string>
+    <string name="badge_beta_active">Canal Beta activo</string>
+    <string name="badge_beta_optional">Canal Beta opcional</string>
+    <string name="common_back">Volver</string>
+    <string name="common_close">Cerrar</string>
+    <string name="common_copy">Copiar</string>
+    <string name="common_open">Abrir</string>
+    <string name="common_restore">Restaurar</string>
+    <string name="common_share">Compartir</string>
+    <string name="common_all">Todos</string>
+    <string name="common_internal">Interno</string>
+    <string name="common_microsd">microSD</string>
+    <string name="common_free_gb">%1$.1f GB libres</string>
+    <string name="common_error_prefix">Error: %1$s</string>
+
+    <!-- Configuración -->
     <string name="settings_title">Configuración</string>
+    <string name="settings_application">Aplicación</string>
+    <string name="settings_application_subtitle">Idioma · Preferencias</string>
+    <string name="settings_language_tab">Idioma</string>
+    <string name="settings_language_card_title">Idioma de la aplicación</string>
+    <string name="settings_language_card_desc">Elige el idioma de toda la interfaz de Emu Setup. El cambio se guarda automáticamente y se aplica al instante.</string>
+    <string name="settings_language_es_title">Español</string>
+    <string name="settings_language_es_desc">Idioma predeterminado de Emu Setup</string>
+    <string name="settings_language_en_title">English</string>
+    <string name="settings_language_en_desc">Full English interface</string>
+    <string name="settings_language_active_badge">Activo</string>
+    <string name="settings_language_android_note">Compatible con el selector de idioma por app de Android 13+ (sin root ni ADB).</string>
     <string name="settings_developer">Developer</string>
+    <string name="settings_developer_subtitle">Registro · Diagnóstico</string>
     <string name="settings_about">About</string>
+    <string name="settings_about_subtitle">Versión · Updates</string>
     <string name="settings_about_version_tab">Versión</string>
+    <string name="settings_about_version_line">Versión %1$s (code %2$d)</string>
+    <string name="settings_about_pill_no_shizuku">Sin Shizuku</string>
+    <string name="settings_about_pill_no_adb">Sin ADB</string>
+    <string name="settings_about_pill_no_root">Sin root</string>
+    <string name="settings_about_pill_android">Android 13+</string>
+    <string name="settings_about_desc">Aplicación genérica para handhelds de emulación (1 o 2 pantallas físicas). No incluye, descarga ni enlaza BIOS, firmware, keys ni ROMs.</string>
+    <string name="settings_update_title">Actualización de Emu Setup (GitHub Releases)</string>
+    <string name="settings_update_desc">Distribución fuera de Google Play: verifica SHA-256 y certificado coincidente antes de abrir PackageInstaller.</string>
+    <string name="settings_update_url_label">URL HTTPS de GitHub Releases API</string>
+    <string name="settings_update_check_btn">Comprobar actualización</string>
+    <string name="settings_update_install_btn">Instalar %1$s</string>
+    <string name="settings_update_up_to_date">Al día: v%1$s (último release %2$s).</string>
+    <string name="settings_update_available">Disponible %1$s%2$s (%3$s)%4$s:\n%5$s</string>
+    <string name="settings_update_beta_tag"> [BETA / PRE-RELEASE]</string>
+    <string name="settings_update_major_tag"> — CAMBIO MAYOR</string>
+    <string name="settings_logs_title">Registro sanitizado (%1$d)</string>
+    <string name="settings_logs_export_btn">Exportar registro</string>
+
+    <!-- Inicio -->
+    <string name="home_welcome_title">Bienvenido a Emu Setup</string>
+    <string name="home_welcome_desc">Sigue las pestañas de arriba hacia abajo (Inicio → Carpetas → Emuladores → Mandos → Configurar → BIOS / Keys → Saves) para preparar tu consola desde cero. Si es tu primera vez, abre la guía interactiva.</string>
+    <string name="btn_open_quick_guide">Ver guía paso a paso</string>
+    <string name="home_shortcut_folders">Ir al Paso 2: Carpetas</string>
+    <string name="home_shortcut_emulators">Ir a Emuladores</string>
+    <string name="home_step1_title">Paso 1 · Permisos necesarios</string>
+    <string name="home_step1_desc">Activa estos dos permisos para crear tus carpetas de juegos/respaldos e instalar los emuladores que descargues.</string>
+    <string name="home_perm_files_status">• Acceso a archivos y carpetas: %1$s</string>
+    <string name="home_perm_install_status">• Instalar aplicaciones (emuladores): %1$s</string>
+    <string name="home_perm_active">Activado</string>
+    <string name="home_perm_pending">Pendiente</string>
+    <string name="home_step2_title">Paso 2 · Tipo de consola y pantallas</string>
+    <string name="home_detected_console">Consola detectada: %1$s</string>
+    <string name="home_detected_desc">Esto define si se muestran emuladores y ajustes para 1 o 2 pantallas.</string>
+    <string name="home_detect_auto">Detectar automáticamente</string>
+
+    <!-- Guía paso a paso -->
+    <string name="guide_title">Guía paso a paso de Emu Setup</string>
+    <string name="guide_subtitle">Sigue este orden para instalar, configurar y probar tu consola sin perderte.</string>
+    <string name="guide_step1_title">Inicio · Permisos y pantalla</string>
+    <string name="guide_step1_desc">Activa el permiso de archivos (para crear tus carpetas) y el de instalar apps. Luego confirma si tu consola tiene 1 o 2 pantallas físicas para elegir las versiones correctas.</string>
+    <string name="guide_step1_btn">Quedarme en Inicio</string>
+    <string name="guide_step2_title">Carpetas · Elegir memoria y crear estructura</string>
+    <string name="guide_step2_desc">Selecciona Memoria interna o tarjeta microSD y pulsa \"Crear carpetas de emulación\". Esto crea las carpetas de juegos (ROMs), BIOS, partidas y respaldos sin borrar nada que ya tengas.</string>
+    <string name="guide_step2_btn">Ir a Carpetas</string>
+    <string name="guide_step3_title">Emuladores · Descargar e instalar</string>
+    <string name="guide_step3_desc">Descarga e instala los emuladores que necesites. Puedes cambiar entre vista Cuadrícula o Lista, buscar actualizaciones y abrir cada app desde aquí.</string>
+    <string name="guide_step3_btn">Ir a Emuladores</string>
+    <string name="guide_step4_title">Mandos · Comprobar controles</string>
+    <string name="guide_step4_desc">Verifica que tu control integrado o mando Bluetooth aparezca conectado. Si usas 2 mandos, aquí puedes elegir cuál será el Jugador 1 antes de configurar.</string>
+    <string name="guide_step4_btn">Ir a Mandos</string>
+    <string name="guide_step5_title">Configurar · Aplicar ajustes y controles</string>
+    <string name="guide_step5_desc">Ejecuta la configuración guiada: la app ajusta automáticamente lo que Android permite, prepara archivos listos para importar en los asistidos y te da las rutas copiables para los manuales.</string>
+    <string name="guide_step5_btn">Ir a Configurar</string>
+    <string name="guide_step6_title">BIOS / Keys · Revisar antes de jugar</string>
+    <string name="guide_step6_desc">Cuando copies tus propios archivos de sistema/BIOS en tus carpetas, usa esta pestaña para comprobar si están completos y correctos antes de probar tus juegos.</string>
+    <string name="guide_step6_btn">Ir a BIOS / Keys</string>
+    <string name="guide_step7_title">Saves · Respaldar y restaurar partidas</string>
+    <string name="guide_step7_desc">Cuando ya estés jugando, respalda tus partidas por emulador o todas juntas en una carpeta local, en tu Google Drive o compartiendo el archivo ZIP.</string>
+    <string name="guide_step7_btn">Ir a Saves</string>
+    <string name="guide_step8_title">Configuración (Engrane) · Idioma, actualizar app y soporte</string>
+    <string name="guide_step8_desc">Desde el engrane arriba a la derecha puedes cambiar el idioma (Aplicación), actualizar Emu Setup (About → Versión, con opción Beta) y consultar registros o diagnósticos técnicos (Developer).</string>
+    <string name="guide_step8_btn">Abrir Configuración</string>
+
+    <!-- Diálogos generales -->
+    <string name="dialog_incompatible_title">Actualización potencialmente incompatible</string>
+    <string name="dialog_incompatible_body">%1$s\n\n¿Deseas descargar y verificar igualmente esta versión?</string>
+    <string name="dialog_continue_anyway">Continuar igualmente</string>
+    <string name="dialog_major_update_title">Cambio de versión mayor de Emu Setup</string>
+    <string name="dialog_major_update_body">La versión %1$s introduce un cambio de versión mayor que puede cambiar el esquema de configuración. Se verificará SHA-256 y certificado antes de instalar.\n\n¿Deseas continuar?</string>
+    <string name="dialog_download_and_install">Descargar e instalar</string>
+    <string name="dialog_restore_backup_title">Confirmar restauración de copia de seguridad</string>
+    <string name="dialog_restore_backup_body">Se restaurará %1$s sobre %2$s verificando su SHA-256. Si el archivo actual difiere, se creará un respaldo previo automáticamente.</string>
+
+    <!-- Emuladores -->
     <string name="emulators_view_grid">Cuadrícula</string>
     <string name="emulators_view_list">Lista</string>
-    <string name="btn_open_quick_guide">Ver guía paso a paso</string>
-    <string name="saves_drive_saf_hint">Respalda tus partidas por emulador o todas juntas en carpeta local, en tu Google Drive (usando la sesión abierta de Android) o compartiendo el archivo ZIP.</string>
+    <string name="emulators_search_placeholder">Buscar emulador</string>
+    <string name="emulators_filter_installed">Instalados</string>
+    <string name="emulators_filter_updates">Con actualización</string>
+    <string name="emulators_filter_azahar_play">Azahar Google Play</string>
+    <string name="emulators_filter_optional">Opcionales</string>
+    <string name="emulators_empty_filter">No hay emuladores que coincidan con el filtro actual.</string>
+    <string name="emulators_tier_pill">Nivel: %1$s</string>
+    <string name="emulators_evidence_line">%1$s · Evidencia (%2$s): %3$s</string>
+    <string name="emulators_status_update">Actualización</string>
+    <string name="emulators_status_installed">Instalada</string>
+    <string name="emulators_status_not_installed">No instalada</string>
+    <string name="emulators_no_variant">Sin variante para el perfil actual: %1$s</string>
+    <string name="emulators_list_meta_line1">Instalada: %1$s   |   Referencia: %2$s   |   Esquema: %3$s</string>
+    <string name="emulators_list_meta_line2">Paquete: %1$s   |   Variante: %2$s   |   Proveedor: %3$s</string>
+    <string name="emulators_resolved_url">URL resuelta: %1$s</string>
+    <string name="emulators_shared_paths">Rutas compartidas: %1$s</string>
+    <string name="emulators_persisted_status">Estado: %1$s — %2$s</string>
+    <string name="emulators_installed_version_label">Versión instalada</string>
+    <string name="emulators_reference_label">Referencia</string>
+    <string name="emulators_chip_package">Paquete %1$s</string>
+    <string name="emulators_chip_variant">Variante %1$s</string>
+    <string name="emulators_chip_source">Origen %1$s · %2$s</string>
+    <string name="emulators_btn_download">Descargar</string>
+    <string name="emulators_btn_download_update">Descargar actualización</string>
+    <string name="emulators_btn_install_apk">Instalar APK</string>
+    <string name="emulators_btn_reinstall">Reinstalar / Reparar</string>
+    <string name="emulators_btn_check_update">Buscar actualización</string>
+    <string name="emulators_btn_uninstall_conflict">Desinstalar (conflicto)</string>
+    <string name="emulators_system_multisystem">Multi-sistema</string>
+    <string name="emulators_system_fallback">Emulador</string>
+
+    <!-- Carpetas y Backups -->
+    <string name="folders_step1_title">1. Elige dónde guardar tus juegos y carpetas</string>
+    <string name="folders_step1_desc">Selecciona tu memoria interna o tarjeta microSD y pulsa \"Crear carpetas de emulación\". Nunca borra ni sobrescribe archivos que ya tengas.</string>
+    <string name="folders_btn_create_tree">Crear carpetas de emulación</string>
+    <string name="folders_btn_prepare_configs">Preparar archivos de configuración</string>
+    <string name="folders_tree_summary">Carpetas: %1$d nuevas, %2$d ya existían, %3$d errores</string>
+    <string name="folders_generated_title">2. Plantillas generadas y validadas (%1$d)</string>
+    <string name="folders_generated_ok">OK</string>
+    <string name="folders_generated_ok_backup">OK · Backup creado: %1$s</string>
+    <string name="folders_backups_title">2. Copias de seguridad de tus configuraciones</string>
+    <string name="folders_backups_count">Copias guardadas en Emulation/backups/: %1$d</string>
+    <string name="folders_backup_meta">Origen: %1$s\nSHA-256: %2$s...</string>
+
+    <!-- Mandos -->
+    <string name="controllers_title">Comprueba tus mandos y controles</string>
+    <string name="controllers_desc">Controles conectados ahora: %1$d. El control integrado o cualquier mando Bluetooth/USB aparece aquí automáticamente. Si conectas 2 mandos, puedes elegir cuál será el Jugador 1 y aplicar los controles a tus emuladores.</string>
+    <string name="controllers_btn_scan">Buscar controles de nuevo</string>
+    <string name="controllers_btn_apply">Aplicar controles a configuraciones</string>
+    <string name="controllers_empty">No se detecta ningún mando gamepad/joystick activo en este momento. Conecta uno para generar bindings.</string>
+    <string name="controllers_player_slot">Jugador %1$d · %2$s</string>
+    <string name="controllers_btn_use_p1">Usar como P1</string>
+    <string name="controllers_axes_label">Ejes</string>
+    <string name="controllers_hotplug_title">Eventos hot-plug recientes (%1$d)</string>
+
+    <!-- Configurar y Resumen -->
+    <string name="config_title">Configurar todos tus emuladores</string>
+    <string name="config_desc">Pulsa el botón para configurar tus emuladores según lo que permite Android:\n• Automático: la app escribe y verifica la configuración por ti.\n• Asistido: dejamos el archivo listo y te mostramos los pasos cortos para cargarlo dentro del emulador.\n• Manual: te mostramos las rutas exactas con botón Copiar para pegarlas en el emulador.</string>
+    <string name="config_btn_apply">Aplicar configuraciones ahora</string>
+    <string name="config_pill_installed">Instalados: %1$d/%2$d</string>
+    <string name="config_pill_auto">AUTO: %1$d</string>
+    <string name="config_pill_assisted">ASISTIDO: %1$d</string>
+    <string name="config_pill_manual">MANUAL: %1$d</string>
+    <string name="config_status_auto">Configurado automáticamente</string>
+    <string name="config_status_auto_partial">AUTO (.opt) + Lista para importar</string>
+    <string name="config_status_assisted">Config lista para importar</string>
+    <string name="config_status_manual">Requiere configuración manual</string>
+    <string name="config_status_no_variant">Sin variante para este perfil</string>
+    <string name="config_status_limited">Omitido (modo limitado)</string>
+    <string name="config_status_failed">Error (no configurado)</string>
+    <string name="config_tier_installed">Nivel: %1$s · Instalado (%2$s)</string>
+    <string name="config_tier_not_installed">Nivel: %1$s · No instalado</string>
+    <string name="config_written_files">Archivos escritos y verificados (%1$d):</string>
+    <string name="config_written_more">  … y %1$d más.</string>
+    <string name="config_assisted_steps_title">Pasos para completar en el emulador:</string>
+    <string name="config_manual_values_title">Valores y rutas exactas:</string>
+    <string name="config_external_display">Pantalla externa: %1$s</string>
+
+    <!-- BIOS / Keys -->
+    <string name="bios_title">Comprobar archivos de sistema (BIOS y keys)</string>
     <string name="bios_privacy_notice">Esta herramienta solo revisa si los archivos que copiaste en tus carpetas son correctos o si falta alguno. Emu Setup nunca incluye ni descarga BIOS, juegos ni llaves, y jamás muestra ni guarda el contenido de tus archivos de keys.</string>
+    <string name="bios_btn_check">Revisar mis archivos</string>
+    <string name="bios_pill_valid">%1$d correctos</string>
+    <string name="bios_pill_missing">%1$d faltantes obligatorios</string>
+    <string name="bios_pill_mismatch">%1$d hash/formato incorrecto</string>
+    <string name="bios_pill_private">%1$d no verificables (privado)</string>
+    <string name="bios_empty">Pulsa \"Revisar mis archivos\" para ver qué archivos de BIOS, firmware o keys ya están listos y dónde colocar los que falten.</string>
+    <string name="bios_required">Obligatorio</string>
+    <string name="bios_optional">Opcional</string>
+    <string name="bios_target_path">Ruta destino:</string>
+    <string name="bios_btn_copy_path">Copiar ruta</string>
+    <string name="bios_source">Fuente: %1$s</string>
+    <string name="bios_status_valid_primary">Correcto</string>
+    <string name="bios_status_valid_alt">Versión alternativa válida</string>
+    <string name="bios_status_missing">Falta</string>
+    <string name="bios_status_mismatch">Hash o formato incorrecto</string>
+    <string name="bios_status_private">No verificable desde fuera de la app</string>
+
+    <!-- Saves -->
+    <string name="saves_drive_saf_hint">Respalda tus partidas por emulador o todas juntas en carpeta local, en tu Google Drive (usando la sesión abierta de Android) o compartiendo el archivo ZIP.</string>
+    <string name="saves_dialog_restore_title">Restaurar respaldo de partidas</string>
+    <string name="saves_dialog_restore_body">Se comprobará que el archivo \'%1$s\' esté intacto y se copiarán sus partidas a tus carpetas. Si ya tienes una partida en ese lugar, guardaremos una copia de seguridad automática antes en Emulation/backups/saves/.</string>
+    <string name="saves_header_title">Respaldar y restaurar partidas (Por emulador o Todo)</string>
+    <string name="saves_how_it_works_title">¿Cómo funciona?</string>
+    <string name="saves_how_it_works_body">1. Elige dónde está tu carpeta Emulation (Memoria interna o microSD) justo abajo.\n2. Pulsa \"Buscar mis partidas\" para detectar tus saves por emulador.\n3. Elige si quieres respaldar TODO junto o solo UN emulador y dónde guardarlo:\n   • Guardar en local: crea un archivo ZIP en carpetas ordenadas dentro de tu consola o microSD.\n   • Subir a Google Drive: abre el selector de Android usando tu cuenta de Drive ya abierta; elige carpeta y pulsa Guardar.\n   • Compartir: envía el respaldo por Telegram, Drive, Nearby Share, LocalSend, etc.\n4. Para recuperar partidas, pulsa \"Restaurar desde ZIP (Drive / Local)\" o \"Restaurar\" en un respaldo guardado. Antes de sobrescribir nada, hacemos una copia de seguridad automática.</string>
+    <string name="saves_step1_selected">Paso 1 · Almacenamiento elegido: %1$s</string>
+    <string name="saves_step1_choose">Paso 1 · Elige tu almacenamiento antes de buscar partidas:</string>
+    <string name="saves_step1_need_perm">Activa primero el permiso de archivos en la pestaña Inicio para ver tu memoria interna y microSD.</string>
+    <string name="saves_step2_title">Paso 2 · Buscar o restaurar</string>
+    <string name="saves_btn_scan">Buscar mis partidas</string>
+    <string name="saves_btn_create_dirs">Crear carpetas de saves</string>
+    <string name="saves_btn_restore_zip">Restaurar desde ZIP (Drive / Local)</string>
+    <string name="saves_extra_dir_title">Carpeta local extra para respaldos (opcional):</string>
+    <string name="saves_extra_dir_active">Guardando en Emulation/saves_backups/EmuSetup_Saves y también en tu carpeta extra elegida.</string>
+    <string name="saves_extra_dir_default">Por defecto se guardan en Emulation/saves_backups/EmuSetup_Saves/. Puedes elegir otra carpeta aparte si quieres una segunda copia.</string>
+    <string name="saves_btn_pick_extra_dir">Elegir carpeta extra</string>
+    <string name="saves_btn_clear_extra_dir">Quitar carpeta extra</string>
+    <string name="saves_pill_emulators_with_saves">%1$d emulador(es) con partidas</string>
+    <string name="saves_pill_files_count">%1$d archivo(s)</string>
+    <string name="saves_step3_title">Paso 3 · Respaldar TODAS tus partidas en un solo archivo:</string>
+    <string name="saves_btn_backup_all_local">Respaldar todo en Local</string>
+    <string name="saves_btn_backup_all_drive">Subir todo a Google Drive</string>
+    <string name="saves_btn_share_all">Compartir todo</string>
+    <string name="saves_empty_hint">Elige tu almacenamiento arriba y pulsa \"Buscar mis partidas\" para ver qué emuladores tienen saves listos para respaldar.</string>
+    <string name="saves_local_backups_title">Respaldos guardados en tu dispositivo (%1$d)</string>
+    <string name="saves_group_files_meta">%1$d archivo(s) de partida · %2$s</string>
+    <string name="saves_group_no_files">Sin partidas detectadas todavía</string>
+    <string name="saves_badge_direct">Respaldo directo</string>
+    <string name="saves_badge_manual_export">Requiere exportar desde la app</string>
+    <string name="saves_btn_save_local">Guardar en Local</string>
+    <string name="saves_btn_upload_drive">Subir a Google Drive</string>
+
+    <!-- Actualizaciones y copias de seguridad -->
     <string name="self_update_beta_label">Opción Beta (incluir pre-releases de GitHub)</string>
     <string name="self_update_beta_desc">Actívalo para descargar versiones beta y pre-releases desde tu repositorio de GitHub.</string>
     <string name="backup_private_limit_notice">Nota: solo se pueden respaldar configuraciones guardadas en carpetas compartidas. Las configuraciones privadas dentro de cada app no son accesibles en Android.</string>
 
-    <!-- Pestañas -->
+    <!-- Pestañas Diagnóstico F0 -->
     <string name="tab_storage">Almacenamiento</string>
     <string name="tab_installer">Instalador</string>
     <string name="tab_hardware">Pantallas y mandos</string>
@@ -78,7 +313,7 @@
 
     <!-- Matriz de capacidades -->
     <string name="matrix_title">Prueba (e): Matriz de Capacidades por emulador</string>
-    <string name="matrix_intro">Abre cada emulador en la Thor, verifica dónde guarda su configuración y si permite importar configs/drivers o elegir carpeta de datos en almacenamiento compartido. Tus respuestas se guardan automáticamente.</string>
+    <string name="matrix_intro">Abre cada emulador en tu dispositivo, verifica dónde guarda su configuración y si permite importar configs/drivers o elegir carpeta de datos en almacenamiento compartido. Tus respuestas se guardan automáticamente.</string>
     <string name="btn_open_emulator">Abrir emulador</string>
     <string name="emulator_installed">Instalado</string>
     <string name="emulator_not_installed">No instalado</string>

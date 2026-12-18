@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Emu Setup</string>
+    <string name="phase0_subtitle">Viability diagnostics · No Shizuku · No ADB · No root</string>
+    <string name="core_subtitle">v1.1.2 · Direct download · Saves Manager · No root</string>
+
+    <!-- Main navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_emulators">Emulators</string>
+    <string name="nav_folders">Folders &amp; Backups</string>
+    <string name="nav_folders_short">Folders</string>
+    <string name="nav_controllers">Controllers</string>
+    <string name="nav_summary">Configure &amp; Summary</string>
+    <string name="nav_summary_short">Configure</string>
+    <string name="nav_saves">Saves</string>
+    <string name="nav_bios">BIOS / Keys</string>
+    <string name="nav_logs">Logs</string>
+    <string name="nav_diagnostics">Diagnostics F0</string>
+
+    <!-- Header and badges -->
+    <string name="badge_direct_download">Direct download</string>
+    <string name="badge_beta_active">Beta channel active</string>
+    <string name="badge_beta_optional">Beta channel optional</string>
+    <string name="common_back">Back</string>
+    <string name="common_close">Close</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_open">Open</string>
+    <string name="common_restore">Restore</string>
+    <string name="common_share">Share</string>
+    <string name="common_all">All</string>
+    <string name="common_internal">Internal</string>
+    <string name="common_microsd">microSD</string>
+    <string name="common_free_gb">%1$.1f GB free</string>
+    <string name="common_error_prefix">Error: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_application">Application</string>
+    <string name="settings_application_subtitle">Language · Preferences</string>
+    <string name="settings_language_tab">Language</string>
+    <string name="settings_language_card_title">Application language</string>
+    <string name="settings_language_card_desc">Choose the display language for the entire Emu Setup interface. Your choice is saved automatically and applied immediately.</string>
+    <string name="settings_language_es_title">Español</string>
+    <string name="settings_language_es_desc">Default Spanish interface</string>
+    <string name="settings_language_en_title">English</string>
+    <string name="settings_language_en_desc">Full English interface</string>
+    <string name="settings_language_active_badge">Active</string>
+    <string name="settings_language_android_note">Compatible with Android 13+ per-app language preferences (no root or ADB required).</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_developer_subtitle">Logs · Diagnostics</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_subtitle">Version · Updates</string>
+    <string name="settings_about_version_tab">Version</string>
+    <string name="settings_about_version_line">Version %1$s (code %2$d)</string>
+    <string name="settings_about_pill_no_shizuku">No Shizuku</string>
+    <string name="settings_about_pill_no_adb">No ADB</string>
+    <string name="settings_about_pill_no_root">No root</string>
+    <string name="settings_about_pill_android">Android 13+</string>
+    <string name="settings_about_desc">Generic setup app for single- or dual-screen Android emulation handhelds. Never includes, downloads, or links BIOS, firmware, keys, or ROMs.</string>
+    <string name="settings_update_title">Emu Setup Self-Update (GitHub Releases)</string>
+    <string name="settings_update_desc">Distributed outside Google Play: verifies SHA-256 and matching signing certificate before launching PackageInstaller.</string>
+    <string name="settings_update_url_label">GitHub Releases API HTTPS URL</string>
+    <string name="settings_update_check_btn">Check for updates</string>
+    <string name="settings_update_install_btn">Install %1$s</string>
+    <string name="settings_update_up_to_date">Up to date: v%1$s (latest release %2$s).</string>
+    <string name="settings_update_available">Available %1$s%2$s (%3$s)%4$s:\n%5$s</string>
+    <string name="settings_update_beta_tag"> [BETA / PRE-RELEASE]</string>
+    <string name="settings_update_major_tag"> — MAJOR CHANGE</string>
+    <string name="settings_logs_title">Sanitized log (%1$d)</string>
+    <string name="settings_logs_export_btn">Export logs</string>
+
+    <!-- Home -->
+    <string name="home_welcome_title">Welcome to Emu Setup</string>
+    <string name="home_welcome_desc">Follow the sidebar tabs from top to bottom (Home → Folders → Emulators → Controllers → Configure → BIOS / Keys → Saves) to set up your handheld from scratch. If this is your first time, open the interactive guide.</string>
+    <string name="btn_open_quick_guide">View step-by-step guide</string>
+    <string name="home_shortcut_folders">Go to Step 2: Folders</string>
+    <string name="home_shortcut_emulators">Go to Emulators</string>
+    <string name="home_step1_title">Step 1 · Required permissions</string>
+    <string name="home_step1_desc">Grant these two permissions so the app can create your emulation/backup folders and install the emulators you download.</string>
+    <string name="home_perm_files_status">• Access to files and folders: %1$s</string>
+    <string name="home_perm_install_status">• Install apps (emulators): %1$s</string>
+    <string name="home_perm_active">Enabled</string>
+    <string name="home_perm_pending">Pending</string>
+    <string name="home_step2_title">Step 2 · Handheld type and displays</string>
+    <string name="home_detected_console">Detected handheld: %1$s</string>
+    <string name="home_detected_desc">This selects single- or dual-screen emulator variants and layouts.</string>
+    <string name="home_detect_auto">Detect automatically</string>
+
+    <!-- Step-by-step guide -->
+    <string name="guide_title">Emu Setup Step-by-Step Guide</string>
+    <string name="guide_subtitle">Follow this order to install, configure, and test your handheld without getting lost.</string>
+    <string name="guide_step1_title">Home · Permissions and screens</string>
+    <string name="guide_step1_desc">Enable file access (to create your folders) and app installation permission. Then confirm whether your handheld has 1 or 2 physical screens so the right emulator variants are selected.</string>
+    <string name="guide_step1_btn">Stay on Home</string>
+    <string name="guide_step2_title">Folders · Pick storage and build tree</string>
+    <string name="guide_step2_desc">Select Internal storage or your microSD card and tap \"Create emulation folders\". This builds the folders for ROMs, BIOS, saves, and backups without overwriting any existing files.</string>
+    <string name="guide_step2_btn">Go to Folders</string>
+    <string name="guide_step3_title">Emulators · Download and install</string>
+    <string name="guide_step3_desc">Download and install the emulators you want. Switch between Grid or Detailed List view, check for updates, and launch each app directly from here.</string>
+    <string name="guide_step3_btn">Go to Emulators</string>
+    <string name="guide_step4_title">Controllers · Check gamepads</string>
+    <string name="guide_step4_desc">Confirm your built-in controls or Bluetooth/USB gamepad are detected. If you connect 2 controllers, pick which one is Player 1 before generating configs.</string>
+    <string name="guide_step4_btn">Go to Controllers</string>
+    <string name="guide_step5_title">Configure · Apply settings and bindings</string>
+    <string name="guide_step5_desc">Run the guided setup: the app automatically writes everything Android allows, stages ready-to-import files for assisted emulators, and gives you copyable paths for manual ones.</string>
+    <string name="guide_step5_btn">Go to Configure</string>
+    <string name="guide_step6_title">BIOS / Keys · Verify before playing</string>
+    <string name="guide_step6_desc">Once you copy your own BIOS/firmware/key files into the folders, use this tab to verify they are complete and match known hashes before launching games.</string>
+    <string name="guide_step6_btn">Go to BIOS / Keys</string>
+    <string name="guide_step7_title">Saves · Back up and restore game saves</string>
+    <string name="guide_step7_desc">Once you start playing, back up your saves per emulator or all at once to a local folder, directly to Google Drive, or via Android Share.</string>
+    <string name="guide_step7_btn">Go to Saves</string>
+    <string name="guide_step8_title">Settings (Gear) · Language, app updates &amp; support</string>
+    <string name="guide_step8_desc">Tap the top-right gear icon to change the language (Application), update Emu Setup (About → Version, with optional Beta channel), or inspect logs and diagnostics (Developer).</string>
+    <string name="guide_step8_btn">Open Settings</string>
+
+    <!-- General dialogs -->
+    <string name="dialog_incompatible_title">Potentially incompatible update</string>
+    <string name="dialog_incompatible_body">%1$s\n\nDo you still want to download and verify this version?</string>
+    <string name="dialog_continue_anyway">Continue anyway</string>
+    <string name="dialog_major_update_title">Emu Setup major version update</string>
+    <string name="dialog_major_update_body">Version %1$s introduces a major change that may update the configuration schema. SHA-256 and signing certificate will be verified before installing.\n\nDo you want to continue?</string>
+    <string name="dialog_download_and_install">Download &amp; install</string>
+    <string name="dialog_restore_backup_title">Confirm backup restore</string>
+    <string name="dialog_restore_backup_body">This will restore %1$s over %2$s after verifying its SHA-256 hash. If the current file differs, an automatic safety backup will be created first.</string>
+
+    <!-- Emulators -->
+    <string name="emulators_view_grid">Grid</string>
+    <string name="emulators_view_list">List</string>
+    <string name="emulators_search_placeholder">Search emulator</string>
+    <string name="emulators_filter_installed">Installed</string>
+    <string name="emulators_filter_updates">Update available</string>
+    <string name="emulators_filter_azahar_play">Azahar Google Play</string>
+    <string name="emulators_filter_optional">Optional</string>
+    <string name="emulators_empty_filter">No emulators match the current filter.</string>
+    <string name="emulators_tier_pill">Tier: %1$s</string>
+    <string name="emulators_evidence_line">%1$s · Evidence (%2$s): %3$s</string>
+    <string name="emulators_status_update">Update</string>
+    <string name="emulators_status_installed">Installed</string>
+    <string name="emulators_status_not_installed">Not installed</string>
+    <string name="emulators_no_variant">No variant for current profile: %1$s</string>
+    <string name="emulators_list_meta_line1">Installed: %1$s   |   Reference: %2$s   |   Schema: %3$s</string>
+    <string name="emulators_list_meta_line2">Package: %1$s   |   Variant: %2$s   |   Provider: %3$s</string>
+    <string name="emulators_resolved_url">Resolved URL: %1$s</string>
+    <string name="emulators_shared_paths">Shared paths: %1$s</string>
+    <string name="emulators_persisted_status">Status: %1$s — %2$s</string>
+    <string name="emulators_installed_version_label">Installed version</string>
+    <string name="emulators_reference_label">Reference</string>
+    <string name="emulators_chip_package">Package %1$s</string>
+    <string name="emulators_chip_variant">Variant %1$s</string>
+    <string name="emulators_chip_source">Source %1$s · %2$s</string>
+    <string name="emulators_btn_download">Download</string>
+    <string name="emulators_btn_download_update">Download update</string>
+    <string name="emulators_btn_install_apk">Install APK</string>
+    <string name="emulators_btn_reinstall">Reinstall / Repair</string>
+    <string name="emulators_btn_check_update">Check update</string>
+    <string name="emulators_btn_uninstall_conflict">Uninstall (conflict)</string>
+    <string name="emulators_system_multisystem">Multi-system</string>
+    <string name="emulators_system_fallback">Emulator</string>
+
+    <!-- Folders and Backups -->
+    <string name="folders_step1_title">1. Choose where to store your games and folders</string>
+    <string name="folders_step1_desc">Select your Internal storage or microSD card and tap \"Create emulation folders\". Existing user files are never overwritten or deleted.</string>
+    <string name="folders_btn_create_tree">Create emulation folders</string>
+    <string name="folders_btn_prepare_configs">Stage configuration files</string>
+    <string name="folders_tree_summary">Folders: %1$d created, %2$d already existed, %3$d errors</string>
+    <string name="folders_generated_title">2. Generated and validated templates (%1$d)</string>
+    <string name="folders_generated_ok">OK</string>
+    <string name="folders_generated_ok_backup">OK · Backup created: %1$s</string>
+    <string name="folders_backups_title">2. Configuration backups</string>
+    <string name="folders_backups_count">Backups saved in Emulation/backups/: %1$d</string>
+    <string name="folders_backup_meta">Source: %1$s\nSHA-256: %2$s...</string>
+
+    <!-- Controllers -->
+    <string name="controllers_title">Check your controllers and gamepads</string>
+    <string name="controllers_desc">Connected controllers right now: %1$d. Built-in controls and any Bluetooth/USB gamepad appear here automatically. With 2 controllers connected, you can choose Player 1 and apply bindings to your emulators.</string>
+    <string name="controllers_btn_scan">Scan controllers again</string>
+    <string name="controllers_btn_apply">Apply controls to configs</string>
+    <string name="controllers_empty">No active gamepad or joystick detected right now. Connect one to generate controller bindings.</string>
+    <string name="controllers_player_slot">Player %1$d · %2$s</string>
+    <string name="controllers_btn_use_p1">Set as P1</string>
+    <string name="controllers_axes_label">Axes</string>
+    <string name="controllers_hotplug_title">Recent hot-plug events (%1$d)</string>
+
+    <!-- Configure and Summary -->
+    <string name="config_title">Configure all your emulators</string>
+    <string name="config_desc">Tap the button to configure your emulators within Android\'s public limits:\n• Auto: Emu Setup writes and verifies the config for you.\n• Assisted: we generate the ready-to-import file and show short steps to load it inside the emulator.\n• Manual: we show exact paths with a Copy button so you can paste them into the emulator.</string>
+    <string name="config_btn_apply">Apply configurations now</string>
+    <string name="config_pill_installed">Installed: %1$d/%2$d</string>
+    <string name="config_pill_auto">AUTO: %1$d</string>
+    <string name="config_pill_assisted">ASSISTED: %1$d</string>
+    <string name="config_pill_manual">MANUAL: %1$d</string>
+    <string name="config_status_auto">Configured automatically</string>
+    <string name="config_status_auto_partial">AUTO (.opt) + Ready to import</string>
+    <string name="config_status_assisted">Config ready to import</string>
+    <string name="config_status_manual">Manual configuration required</string>
+    <string name="config_status_no_variant">No variant for this profile</string>
+    <string name="config_status_limited">Skipped (limited mode)</string>
+    <string name="config_status_failed">Failed (not configured)</string>
+    <string name="config_tier_installed">Tier: %1$s · Installed (%2$s)</string>
+    <string name="config_tier_not_installed">Tier: %1$s · Not installed</string>
+    <string name="config_written_files">Written and verified files (%1$d):</string>
+    <string name="config_written_more">  … and %1$d more.</string>
+    <string name="config_assisted_steps_title">Steps to complete in the emulator:</string>
+    <string name="config_manual_values_title">Exact values and paths:</string>
+    <string name="config_external_display">External display: %1$s</string>
+
+    <!-- BIOS / Keys -->
+    <string name="bios_title">Verify system files (BIOS &amp; keys)</string>
+    <string name="bios_privacy_notice">This read-only tool checks whether the files you placed in your folders are valid or missing. Emu Setup never includes or downloads BIOS, ROMs, or keys, and never displays or logs the contents of your key files.</string>
+    <string name="bios_btn_check">Check my files</string>
+    <string name="bios_pill_valid">%1$d valid</string>
+    <string name="bios_pill_missing">%1$d missing required</string>
+    <string name="bios_pill_mismatch">%1$d wrong hash/format</string>
+    <string name="bios_pill_private">%1$d unverifiable (private)</string>
+    <string name="bios_empty">Tap \"Check my files\" to see which BIOS, firmware, or key files are ready and where to place any missing ones.</string>
+    <string name="bios_required">Required</string>
+    <string name="bios_optional">Optional</string>
+    <string name="bios_target_path">Target path:</string>
+    <string name="bios_btn_copy_path">Copy path</string>
+    <string name="bios_source">Source: %1$s</string>
+    <string name="bios_status_valid_primary">Valid</string>
+    <string name="bios_status_valid_alt">Valid alternative version</string>
+    <string name="bios_status_missing">Missing</string>
+    <string name="bios_status_mismatch">Wrong hash or format</string>
+    <string name="bios_status_private">Not verifiable from outside the app</string>
+
+    <!-- Saves -->
+    <string name="saves_drive_saf_hint">Back up your game saves per emulator or all at once to a local folder, Google Drive (using Android\'s signed-in session), or via Share.</string>
+    <string name="saves_dialog_restore_title">Restore saves backup</string>
+    <string name="saves_dialog_restore_body">We will verify that \'%1$s\' is intact and copy its saves into your folders. If a save already exists there, an automatic safety backup will be created first in Emulation/backups/saves/.</string>
+    <string name="saves_header_title">Back up and restore saves (Per emulator or All)</string>
+    <string name="saves_how_it_works_title">How does it work?</string>
+    <string name="saves_how_it_works_body">1. Choose where your Emulation folder lives (Internal storage or microSD) right below.\n2. Tap \"Scan my saves\" to detect your save files per emulator.\n3. Choose whether to back up EVERYTHING together or just ONE emulator, and pick the destination:\n   • Save locally: creates a ZIP inside organized folders on your handheld or microSD.\n   • Upload to Google Drive: opens Android\'s system picker using your existing Google Drive sign-in; pick a folder and tap Save.\n   • Share: send the ZIP via Telegram, Drive, Quick Share, LocalSend, etc.\n4. To restore saves, tap \"Restore from ZIP (Drive / Local)\" or \"Restore\" on any saved backup. Before overwriting anything, we create an automatic safety backup.</string>
+    <string name="saves_step1_selected">Step 1 · Selected storage: %1$s</string>
+    <string name="saves_step1_choose">Step 1 · Choose your storage before scanning saves:</string>
+    <string name="saves_step1_need_perm">First enable file access permission on the Home tab to list your Internal storage and microSD.</string>
+    <string name="saves_step2_title">Step 2 · Scan or restore</string>
+    <string name="saves_btn_scan">Scan my saves</string>
+    <string name="saves_btn_create_dirs">Create save folders</string>
+    <string name="saves_btn_restore_zip">Restore from ZIP (Drive / Local)</string>
+    <string name="saves_extra_dir_title">Extra local backup folder (optional):</string>
+    <string name="saves_extra_dir_active">Saving to Emulation/saves_backups/EmuSetup_Saves and also to your selected extra folder.</string>
+    <string name="saves_extra_dir_default">By default backups are saved in Emulation/saves_backups/EmuSetup_Saves/. Pick an extra folder if you want a second local copy.</string>
+    <string name="saves_btn_pick_extra_dir">Choose extra folder</string>
+    <string name="saves_btn_clear_extra_dir">Remove extra folder</string>
+    <string name="saves_pill_emulators_with_saves">%1$d emulator(s) with saves</string>
+    <string name="saves_pill_files_count">%1$d file(s)</string>
+    <string name="saves_step3_title">Step 3 · Back up ALL your saves into one archive:</string>
+    <string name="saves_btn_backup_all_local">Back up all locally</string>
+    <string name="saves_btn_backup_all_drive">Upload all to Google Drive</string>
+    <string name="saves_btn_share_all">Share all</string>
+    <string name="saves_empty_hint">Choose your storage above and tap \"Scan my saves\" to see which emulators have saves ready to back up.</string>
+    <string name="saves_local_backups_title">Backups saved on your device (%1$d)</string>
+    <string name="saves_group_files_meta">%1$d save file(s) · %2$s</string>
+    <string name="saves_group_no_files">No saves detected yet</string>
+    <string name="saves_badge_direct">Direct backup</string>
+    <string name="saves_badge_manual_export">Requires in-app export</string>
+    <string name="saves_btn_save_local">Save locally</string>
+    <string name="saves_btn_upload_drive">Upload to Google Drive</string>
+
+    <!-- Updates and backups -->
+    <string name="self_update_beta_label">Beta option (include GitHub pre-releases)</string>
+    <string name="self_update_beta_desc">Enable this to download beta builds and pre-releases from the GitHub repository.</string>
+    <string name="backup_private_limit_notice">Note: only configurations stored in shared folders can be backed up. Private app folders are not accessible on Android.</string>
+
+    <!-- Phase 0 Diagnostics tabs -->
+    <string name="tab_storage">Storage</string>
+    <string name="tab_installer">Installer</string>
+    <string name="tab_hardware">Displays &amp; inputs</string>
+    <string name="tab_matrix">Matrix</string>
+    <string name="tab_export">Export</string>
+
+    <!-- Permissions and limited mode -->
+    <string name="perm_storage_title">All files access (MANAGE_EXTERNAL_STORAGE)</string>
+    <string name="perm_storage_desc">Required to create the Emulation/ folder tree outside Android/data and empirically verify Android 13 restrictions on other apps\' Android/data.</string>
+    <string name="perm_install_title">Install unknown apps (REQUEST_INSTALL_PACKAGES)</string>
+    <string name="perm_install_desc">Required to install, update, and verify APKs through PackageInstaller with your on-screen confirmation at every step.</string>
+    <string name="perm_granted">Granted</string>
+    <string name="perm_denied">Denied (limited mode)</string>
+    <string name="perm_limited_banner">A required permission is missing: you can still browse the app, read the guide, and view instructions, but enable both permissions on Home to download, create folders, or back up saves.</string>
+    <string name="btn_grant_storage">Grant file access</string>
+    <string name="btn_grant_install">Grant install permission</string>
+    <string name="btn_refresh">Refresh</string>
+
+    <!-- Android/data & SAF probes -->
+    <string name="probe_android_data_title">Test (a): Access to other apps\' Android/data</string>
+    <string name="btn_run_direct_probe">Test direct access (MANAGE_EXTERNAL_STORAGE)</string>
+    <string name="btn_run_saf_root_probe">Test SAF on Android/data</string>
+    <string name="btn_run_saf_pkg_probe">Test SAF on Android/data/%1$s</string>
+    <string name="btn_run_shared_probe">Test shared storage write</string>
+    <string name="probe_volumes_title">Test (d): Storage volumes (StorageManager)</string>
+
+    <!-- PackageInstaller probe -->
+    <string name="probe_installer_title">Test (b): PackageInstaller (test APK)</string>
+    <string name="btn_install_v1">1. Install v1 (signature A)</string>
+    <string name="btn_update_v2_same">2. Update to v2 (same signature A)</string>
+    <string name="btn_update_v2_diff">3. Test conflict v2 (different signature B)</string>
+    <string name="btn_uninstall_dummy">4. Uninstall test APK</string>
+    <string name="uninstall_dialog_title">Warning: irreversible data loss</string>
+    <string name="uninstall_dialog_body">Uninstalling %1$s (%2$s) will erase ALL of its private data (saves, settings, and cache in Android/data and /data/data). Emu Setup cannot back them up before uninstalling.\n\nDo you want to continue and open the system confirmation?</string>
+    <string name="btn_confirm_uninstall">Yes, I understand data will be erased</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <!-- Displays & inputs -->
+    <string name="probe_displays_title">Test (c): Displays (DisplayManager + Build)</string>
+    <string name="dual_confirm_question">Does your device have two built-in physical screens?</string>
+    <string name="dual_confirm_yes">Yes, it has 2 physical screens</string>
+    <string name="dual_confirm_no">No, it is a single-screen device</string>
+    <string name="dual_confirm_unset">Unconfirmed</string>
+    <string name="probe_inputs_title">Test (c): Gamepads &amp; InputDevice</string>
+    <string name="live_input_hint">Press any button or move a stick here to capture the real input code (keyCode / axis).</string>
+
+    <!-- Capability matrix -->
+    <string name="matrix_title">Test (e): Per-emulator Capability Matrix</string>
+    <string name="matrix_intro">Open each emulator on your device, check where it stores its config and whether it can import configs/drivers or select a shared data folder. Your answers are saved automatically.</string>
+    <string name="btn_open_emulator">Open emulator</string>
+    <string name="emulator_installed">Installed</string>
+    <string name="emulator_not_installed">Not installed</string>
+
+    <!-- Export -->
+    <string name="export_title">Export Phase 0 Report</string>
+    <string name="export_sanitize_label">Sanitize microSD UUID in exported report</string>
+    <string name="btn_save_json">Save JSON (system picker)</string>
+    <string name="btn_share_json">Share JSON</string>
+    <string name="btn_copy_summary">Copy Markdown summary</string>
+</resources>

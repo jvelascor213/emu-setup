@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.emusetup.app.core.i18n.ProvideAppLanguage
 import com.emusetup.app.core.ui.CoreMainScreen
 import com.emusetup.app.core.ui.CoreViewModel
 import com.emusetup.app.phase0.export.Phase0ReportExporter
@@ -160,9 +161,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                CoreMainScreen(
-                    state = coreState,
-                    onRefresh = { coreViewModel.refreshPermissionsAndManifest() },
+                ProvideAppLanguage(language = coreState.appLanguage) {
+                    CoreMainScreen(
+                        state = coreState,
+                        onRefresh = { coreViewModel.refreshPermissionsAndManifest() },
+                        onLanguageChange = { coreViewModel.setAppLanguage(it) },
                     onRequestManageStorage = { openManageAllFilesSettings() },
                     onRequestInstallPackages = { openInstallUnknownAppsSettings() },
                     onDualConfirmChange = { coreViewModel.setUserDualConfirmation(it) },
@@ -244,6 +247,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 )
+                }
             }
         }
     }

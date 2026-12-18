@@ -133,6 +133,21 @@ object EmuIcons {
         }
     }
 
+    val Globe: ImageVector by lazy {
+        icon("Globe") {
+            path(stroke = SolidColor(Color.White), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                // Círculo exterior aproximado en polígono suave de 12 lados + meridianos/ecuador
+                moveTo(12f, 3f); lineTo(16.5f, 4.2f); lineTo(19.8f, 7.5f); lineTo(21f, 12f)
+                lineTo(19.8f, 16.5f); lineTo(16.5f, 19.8f); lineTo(12f, 21f)
+                lineTo(7.5f, 19.8f); lineTo(4.2f, 16.5f); lineTo(3f, 12f)
+                lineTo(4.2f, 7.5f); lineTo(7.5f, 4.2f); close()
+                moveTo(3f, 12f); lineTo(21f, 12f)
+                moveTo(12f, 3f); lineTo(9.2f, 7.5f); lineTo(8.5f, 12f); lineTo(9.2f, 16.5f); lineTo(12f, 21f)
+                moveTo(12f, 3f); lineTo(14.8f, 7.5f); lineTo(15.5f, 12f); lineTo(14.8f, 16.5f); lineTo(12f, 21f)
+            }
+        }
+    }
+
     private inline fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emusetup.app.BuildConfig
 import com.emusetup.app.R
+import com.emusetup.app.core.i18n.AppLanguage
 import com.emusetup.app.core.update.SelfUpdateCheckResult
 import com.emusetup.app.core.update.SelfUpdateReleaseInfo
 
@@ -80,14 +82,16 @@ internal object EmuPalette {
 
 /**
  * Pantalla de Configuración con menú lateral izquierdo:
- * - Developer (arriba): pestañas Registro y Diagnóstico F0.
- * - About (debajo): pestaña Versión con información de la app y Actualización de Emu Setup.
+ * - Aplicación (arriba): selector de idioma (Español / English).
+ * - Developer (medio): pestañas Registro y Diagnóstico F0.
+ * - About (abajo): pestaña Versión con información de la app y Actualización de Emu Setup.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: CoreUiState,
     onClose: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onExportLogs: () -> Unit,
     onSelfUpdateUrlChange: (String) -> Unit,
     onAllowBetaSelfUpdatesChange: (Boolean) -> Unit,
@@ -97,7 +101,7 @@ fun SettingsScreen(
 ) {
     BackHandler(onBack = onClose)
 
-    // 0 = Developer, 1 = About
+    // 0 = Aplicación, 1 = Developer, 2 = About
     var selectedMenu by rememberSaveable { mutableIntStateOf(0) }
     // Dentro de Developer: 0 = Registro, 1 = Diagnóstico F0
     var developerTab by rememberSaveable { mutableIntStateOf(0) }
@@ -110,7 +114,7 @@ fun SettingsScreen(
         // Menú lateral de Configuración
         Column(
             modifier = Modifier
-                .width(176.dp)
+                .width(184.dp)
                 .fillMaxHeight()
                 .background(EmuPalette.RailBg)
                 .padding(horizontal = 12.dp, vertical = 16.dp),
@@ -135,7 +139,7 @@ fun SettingsScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
+                            contentDescription = stringResource(R.string.common_back),
                             tint = EmuPalette.TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -153,19 +157,27 @@ fun SettingsScreen(
             Spacer(Modifier.height(4.dp))
 
             SettingsSidebarItem(
-                label = stringResource(R.string.settings_developer),
-                subtitle = "Registro · Diagnóstico",
-                icon = EmuIcons.Code,
+                label = stringResource(R.string.settings_application),
+                subtitle = stringResource(R.string.settings_application_subtitle),
+                icon = EmuIcons.Globe,
                 selected = selectedMenu == 0,
                 onClick = { selectedMenu = 0 }
             )
 
             SettingsSidebarItem(
-                label = stringResource(R.string.settings_about),
-                subtitle = "Versión · Updates",
-                icon = Icons.Default.Info,
+                label = stringResource(R.string.settings_developer),
+                subtitle = stringResource(R.string.settings_developer_subtitle),
+                icon = EmuIcons.Code,
                 selected = selectedMenu == 1,
                 onClick = { selectedMenu = 1 }
+            )
+
+            SettingsSidebarItem(
+                label = stringResource(R.string.settings_about),
+                subtitle = stringResource(R.string.settings_about_subtitle),
+                icon = Icons.Default.Info,
+                selected = selectedMenu == 2,
+                onClick = { selectedMenu = 2 }
             )
         }
 
@@ -178,67 +190,245 @@ fun SettingsScreen(
                 .fillMaxHeight()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            if (selectedMenu == 0) {
-                Text(
-                    text = stringResource(R.string.settings_developer),
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = EmuPalette.TextPrimary
-                )
-                Spacer(Modifier.height(10.dp))
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    DarkFilterPill(
-                        label = stringResource(R.string.nav_logs),
-                        selected = developerTab == 0,
-                        onClick = { developerTab = 0 }
+            when (selectedMenu) {
+                0 -> {
+                    Text(
+                        text = stringResource(R.string.settings_application),
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = EmuPalette.TextPrimary
                     )
-                    DarkFilterPill(
-                        label = stringResource(R.string.nav_diagnostics),
-                        selected = developerTab == 1,
-                        onClick = { developerTab = 1 }
+                    Spacer(Modifier.height(10.dp))
+
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DarkFilterPill(
+                            label = stringResource(R.string.settings_language_tab),
+                            selected = true,
+                            onClick = {}
+                        )
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    ApplicationLanguageTabContent(
+                        currentLanguage = state.appLanguage,
+                        onLanguageChange = onLanguageChange
                     )
                 }
 
-                Spacer(Modifier.height(12.dp))
+                1 -> {
+                    Text(
+                        text = stringResource(R.string.settings_developer),
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = EmuPalette.TextPrimary
+                    )
+                    Spacer(Modifier.height(10.dp))
 
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    if (developerTab == 0) {
-                        SettingsOperationLogsContent(state = state, onExportLogs = onExportLogs)
-                    } else {
-                        phase0Content()
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DarkFilterPill(
+                            label = stringResource(R.string.nav_logs),
+                            selected = developerTab == 0,
+                            onClick = { developerTab = 0 }
+                        )
+                        DarkFilterPill(
+                            label = stringResource(R.string.nav_diagnostics),
+                            selected = developerTab == 1,
+                            onClick = { developerTab = 1 }
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        if (developerTab == 0) {
+                            SettingsOperationLogsContent(state = state, onExportLogs = onExportLogs)
+                        } else {
+                            phase0Content()
+                        }
                     }
                 }
-            } else {
-                Text(
-                    text = stringResource(R.string.settings_about),
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = EmuPalette.TextPrimary
-                )
-                Spacer(Modifier.height(10.dp))
 
-                // Pestaña de Versión dentro de About
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DarkFilterPill(
-                        label = stringResource(R.string.settings_about_version_tab),
-                        selected = true,
-                        onClick = {}
+                else -> {
+                    Text(
+                        text = stringResource(R.string.settings_about),
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = EmuPalette.TextPrimary
+                    )
+                    Spacer(Modifier.height(10.dp))
+
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DarkFilterPill(
+                            label = stringResource(R.string.settings_about_version_tab),
+                            selected = true,
+                            onClick = {}
+                        )
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    AboutVersionTabContent(
+                        state = state,
+                        onSelfUpdateUrlChange = onSelfUpdateUrlChange,
+                        onAllowBetaSelfUpdatesChange = onAllowBetaSelfUpdatesChange,
+                        onCheckSelfUpdate = onCheckSelfUpdate,
+                        onRequestInstallSelfUpdate = onRequestInstallSelfUpdate
                     )
                 }
+            }
+        }
+    }
+}
 
-                Spacer(Modifier.height(14.dp))
+@Composable
+private fun ApplicationLanguageTabContent(
+    currentLanguage: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = EmuPalette.CardBg,
+                border = BorderStroke(1.dp, EmuPalette.BorderSubtle),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_language_card_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = EmuPalette.TextPrimary
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_language_card_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmuPalette.TextSecondary
+                    )
 
-                AboutVersionTabContent(
-                    state = state,
-                    onSelfUpdateUrlChange = onSelfUpdateUrlChange,
-                    onAllowBetaSelfUpdatesChange = onAllowBetaSelfUpdatesChange,
-                    onCheckSelfUpdate = onCheckSelfUpdate,
-                    onRequestInstallSelfUpdate = onRequestInstallSelfUpdate
-                )
+                    LanguageOptionCard(
+                        codeBadge = "ES",
+                        title = stringResource(R.string.settings_language_es_title),
+                        subtitle = stringResource(R.string.settings_language_es_desc),
+                        selected = currentLanguage == AppLanguage.SPANISH,
+                        onClick = { onLanguageChange(AppLanguage.SPANISH) }
+                    )
+
+                    LanguageOptionCard(
+                        codeBadge = "EN",
+                        title = stringResource(R.string.settings_language_en_title),
+                        subtitle = stringResource(R.string.settings_language_en_desc),
+                        selected = currentLanguage == AppLanguage.ENGLISH,
+                        onClick = { onLanguageChange(AppLanguage.ENGLISH) }
+                    )
+
+                    Text(
+                        text = stringResource(R.string.settings_language_android_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = EmuPalette.TextSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageOptionCard(
+    codeBadge: String,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) EmuPalette.AccentSelectedBg else EmuPalette.InnerPanelBg,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) EmuPalette.AccentBlue.copy(alpha = 0.6f) else EmuPalette.BorderSubtle
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) EmuPalette.AccentBlue else EmuPalette.PillBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = codeBadge,
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (selected) EmuPalette.AccentBlueDarkText else EmuPalette.TextPrimary
+                    )
+                }
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = EmuPalette.TextPrimary
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = EmuPalette.TextSecondary
+                    )
+                }
+            }
+            if (selected) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = EmuPalette.BadgeGreenBg,
+                    border = BorderStroke(1.dp, EmuPalette.BadgeGreenText.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = EmuPalette.BadgeGreenText,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_language_active_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = EmuPalette.BadgeGreenText
+                        )
+                    }
+                }
             }
         }
     }
@@ -336,7 +526,7 @@ private fun AboutVersionTabContent(
                                 color = EmuPalette.TextPrimary
                             )
                             Text(
-                                text = "Versión ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE})",
+                                text = stringResource(R.string.settings_about_version_line, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                                 fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = EmuPalette.AccentBlue
@@ -347,13 +537,13 @@ private fun AboutVersionTabContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        MetaPill("Sin Shizuku")
-                        MetaPill("Sin ADB")
-                        MetaPill("Sin root")
-                        MetaPill("Android 13+")
+                        MetaPill(stringResource(R.string.settings_about_pill_no_shizuku))
+                        MetaPill(stringResource(R.string.settings_about_pill_no_adb))
+                        MetaPill(stringResource(R.string.settings_about_pill_no_root))
+                        MetaPill(stringResource(R.string.settings_about_pill_android))
                     }
                     Text(
-                        text = "Aplicación genérica para handhelds de emulación (1 o 2 pantallas físicas). No incluye, descarga ni enlaza BIOS, firmware, keys ni ROMs.",
+                        text = stringResource(R.string.settings_about_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary
                     )
@@ -370,20 +560,20 @@ private fun AboutVersionTabContent(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Actualización de Emu Setup (GitHub Releases)",
+                        text = stringResource(R.string.settings_update_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = EmuPalette.TextPrimary
                     )
                     Text(
-                        text = "Distribución fuera de Google Play: verifica SHA-256 y certificado coincidente antes de abrir PackageInstaller.",
+                        text = stringResource(R.string.settings_update_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary
                     )
                     OutlinedTextField(
                         value = state.selfUpdateRepoUrlInput,
                         onValueChange = onSelfUpdateUrlChange,
-                        label = { Text("URL HTTPS de GitHub Releases API") },
+                        label = { Text(stringResource(R.string.settings_update_url_label)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp)
@@ -425,7 +615,7 @@ private fun AboutVersionTabContent(
                                 contentColor = EmuPalette.TextPrimary
                             )
                         ) {
-                            Text("Comprobar actualización")
+                            Text(stringResource(R.string.settings_update_check_btn))
                         }
                         val avail = state.selfUpdateCheck as? SelfUpdateCheckResult.UpdateAvailable
                         if (avail != null) {
@@ -438,18 +628,28 @@ private fun AboutVersionTabContent(
                                     contentColor = EmuPalette.AccentBlueDarkText
                                 )
                             ) {
-                                Text("Instalar ${avail.release.tagName}", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    stringResource(R.string.settings_update_install_btn, avail.release.tagName),
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
                     when (val res = state.selfUpdateCheck) {
                         is SelfUpdateCheckResult.UpToDate -> Text(
-                            "Al día: v${res.currentVersion} (último release ${res.latestTag}).",
+                            stringResource(R.string.settings_update_up_to_date, res.currentVersion, res.latestTag),
                             style = MaterialTheme.typography.bodySmall,
                             color = EmuPalette.BadgeGreenText
                         )
                         is SelfUpdateCheckResult.UpdateAvailable -> Text(
-                            "Disponible ${res.release.tagName}${if (res.release.isPrerelease) " [BETA / PRE-RELEASE]" else ""} (${res.release.apkName})${if (res.release.isMajorIncompatible) " — CAMBIO MAYOR" else ""}:\n${res.release.releaseNotesSummary}",
+                            stringResource(
+                                R.string.settings_update_available,
+                                res.release.tagName,
+                                if (res.release.isPrerelease) stringResource(R.string.settings_update_beta_tag) else "",
+                                res.release.apkName,
+                                if (res.release.isMajorIncompatible) stringResource(R.string.settings_update_major_tag) else "",
+                                res.release.releaseNotesSummary
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (res.release.isMajorIncompatible) EmuPalette.BadgeErrorText else EmuPalette.AccentBlue
                         )
@@ -487,7 +687,7 @@ private fun SettingsOperationLogsContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Registro sanitizado (${state.operationLogs.size})",
+                    stringResource(R.string.settings_logs_title, state.operationLogs.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = EmuPalette.TextPrimary
@@ -500,7 +700,7 @@ private fun SettingsOperationLogsContent(
                         contentColor = EmuPalette.AccentBlueDarkText
                     )
                 ) {
-                    Text("Exportar registro", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.settings_logs_export_btn), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

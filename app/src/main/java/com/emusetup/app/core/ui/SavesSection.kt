@@ -72,18 +72,13 @@ fun SavesManagerSection(
     pendingLocalRestore?.let { item ->
         AlertDialog(
             onDismissRequest = { pendingLocalRestore = null },
-            title = { Text("Restaurar respaldo de partidas") },
-            text = {
-                Text(
-                    "Se comprobará que el archivo '${item.displayName}' esté intacto y se copiarán sus partidas a tus carpetas. " +
-                        "Si ya tienes una partida en ese lugar, guardaremos una copia de seguridad automática antes en Emulation/backups/saves/."
-                )
-            },
+            title = { Text(stringResource(R.string.saves_dialog_restore_title)) },
+            text = { Text(stringResource(R.string.saves_dialog_restore_body, item.displayName)) },
             confirmButton = {
                 Button(onClick = {
                     pendingLocalRestore = null
                     onImportLocalBackup(item)
-                }) { Text("Restaurar") }
+                }) { Text(stringResource(R.string.common_restore)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingLocalRestore = null }) {
@@ -113,7 +108,7 @@ fun SavesManagerSection(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        "Respaldar y restaurar partidas (Por emulador o Todo)",
+                        stringResource(R.string.saves_header_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = EmuPalette.TextPrimary
@@ -127,19 +122,13 @@ fun SavesManagerSection(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                "¿Cómo funciona?",
+                                stringResource(R.string.saves_how_it_works_title),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = EmuPalette.AccentBlue
                             )
                             Text(
-                                "1. Elige dónde está tu carpeta Emulation (Memoria interna o microSD) justo abajo.\n" +
-                                    "2. Pulsa \"Buscar mis partidas\" para detectar tus saves por emulador.\n" +
-                                    "3. Elige si quieres respaldar TODO junto o solo UN emulador y dónde guardarlo:\n" +
-                                    "   • Guardar en local: crea un archivo ZIP en carpetas ordenadas dentro de tu consola o microSD.\n" +
-                                    "   • Subir a Google Drive: abre el selector de Android usando tu cuenta de Drive ya abierta; elige carpeta y pulsa Guardar.\n" +
-                                    "   • Compartir: envía el respaldo por Telegram, Drive, Nearby Share, LocalSend, etc.\n" +
-                                    "4. Para recuperar partidas, pulsa \"Restaurar desde ZIP (Drive / Local)\" o \"Restaurar\" en un respaldo guardado. Antes de sobrescribir nada, hacemos una copia de seguridad automática.",
+                                stringResource(R.string.saves_how_it_works_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = EmuPalette.TextSecondary
                             )
@@ -161,9 +150,9 @@ fun SavesManagerSection(
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = if (rootReady) {
-                                    "Paso 1 · Almacenamiento elegido: ${eval?.emulationRootDir?.absolutePath ?: "Emulation/"}"
+                                    stringResource(R.string.saves_step1_selected, eval?.emulationRootDir?.absolutePath ?: "Emulation/")
                                 } else {
-                                    "Paso 1 · Elige tu almacenamiento antes de buscar partidas:"
+                                    stringResource(R.string.saves_step1_choose)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
@@ -172,20 +161,24 @@ fun SavesManagerSection(
                             val volumes = state.availableVolumes.filter { it.directoryPath != null }
                             if (volumes.isEmpty()) {
                                 Text(
-                                    "Activa primero el permiso de archivos en la pestaña Inicio para ver tu memoria interna y microSD.",
+                                    stringResource(R.string.saves_step1_need_perm),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = EmuPalette.BadgeAmberText
                                 )
                             } else {
+                                val internalLabel = stringResource(R.string.common_internal)
+                                val microSdLabel = stringResource(R.string.common_microsd)
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     volumes.forEach { vol ->
                                         val selected = eval?.savedChoice?.volumeRootPath == vol.directoryPath
-                                        val freeGb = vol.availableBytes?.let { "%.1f GB libres".format(it / 1_073_741_824.0) } ?: ""
+                                        val freeGb = vol.availableBytes?.let {
+                                            stringResource(R.string.common_free_gb, it / 1_073_741_824.0)
+                                        } ?: ""
                                         DarkFilterPill(
-                                            label = "${vol.description} (${if (vol.isPrimary) "Interno" else "microSD"} · $freeGb)",
+                                            label = "${vol.description} (${if (vol.isPrimary) internalLabel else microSdLabel} · $freeGb)",
                                             selected = selected,
                                             onClick = { onSelectVolume(vol) }
                                         )
@@ -197,7 +190,7 @@ fun SavesManagerSection(
 
                     // Paso 2: Botones principales
                     Text(
-                        "Paso 2 · Buscar o restaurar",
+                        stringResource(R.string.saves_step2_title),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = EmuPalette.TextPrimary
@@ -215,7 +208,7 @@ fun SavesManagerSection(
                                 contentColor = EmuPalette.AccentBlueDarkText
                             )
                         ) {
-                            Text("Buscar mis partidas", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.saves_btn_scan), fontWeight = FontWeight.SemiBold)
                         }
                         OutlinedButton(
                             onClick = onEnsureOrderedSaveFolders,
@@ -227,7 +220,7 @@ fun SavesManagerSection(
                                 contentColor = EmuPalette.TextPrimary
                             )
                         ) {
-                            Text("Crear carpetas de saves")
+                            Text(stringResource(R.string.saves_btn_create_dirs))
                         }
                         OutlinedButton(
                             onClick = onImportFromPicker,
@@ -239,7 +232,7 @@ fun SavesManagerSection(
                                 contentColor = EmuPalette.BadgeGreenText
                             )
                         ) {
-                            Text("Restaurar desde ZIP (Drive / Local)")
+                            Text(stringResource(R.string.saves_btn_restore_zip))
                         }
                     }
 
@@ -252,16 +245,16 @@ fun SavesManagerSection(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                "Carpeta local extra para respaldos (opcional):",
+                                stringResource(R.string.saves_extra_dir_title),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = EmuPalette.TextPrimary
                             )
                             Text(
                                 text = if (state.customSaveBackupDirUri != null) {
-                                    "Guardando en Emulation/saves_backups/EmuSetup_Saves y también en tu carpeta extra elegida."
+                                    stringResource(R.string.saves_extra_dir_active)
                                 } else {
-                                    "Por defecto se guardan en Emulation/saves_backups/EmuSetup_Saves/. Puedes elegir otra carpeta aparte si quieres una segunda copia."
+                                    stringResource(R.string.saves_extra_dir_default)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = EmuPalette.TextSecondary
@@ -273,11 +266,11 @@ fun SavesManagerSection(
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                     border = BorderStroke(1.dp, EmuPalette.BorderStrong)
                                 ) {
-                                    Text("Elegir carpeta extra")
+                                    Text(stringResource(R.string.saves_btn_pick_extra_dir))
                                 }
                                 if (state.customSaveBackupDirUri != null) {
                                     TextButton(onClick = onClearCustomSaveDir) {
-                                        Text("Quitar carpeta extra")
+                                        Text(stringResource(R.string.saves_btn_clear_extra_dir))
                                     }
                                 }
                             }
@@ -287,13 +280,13 @@ fun SavesManagerSection(
                     // Paso 3: Respaldar TODO en 1 toque
                     if (report != null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MetaPill("${report.groups.count { it.totalFiles > 0 }} emulador(es) con partidas")
-                            MetaPill("${report.totalFiles} archivo(s)")
+                            MetaPill(stringResource(R.string.saves_pill_emulators_with_saves, report.groups.count { it.totalFiles > 0 }))
+                            MetaPill(stringResource(R.string.saves_pill_files_count, report.totalFiles))
                             MetaPill(formatBytes(report.totalBytes), monospace = true)
                         }
                         if (report.totalFiles > 0) {
                             Text(
-                                "Paso 3 · Respaldar TODAS tus partidas en un solo archivo:",
+                                stringResource(R.string.saves_step3_title),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = EmuPalette.TextPrimary
@@ -310,7 +303,7 @@ fun SavesManagerSection(
                                         containerColor = EmuPalette.AccentBlue,
                                         contentColor = EmuPalette.AccentBlueDarkText
                                     )
-                                ) { Text("Respaldar todo en Local", fontWeight = FontWeight.SemiBold) }
+                                ) { Text(stringResource(R.string.saves_btn_backup_all_local), fontWeight = FontWeight.SemiBold) }
                                 OutlinedButton(
                                     onClick = { onExportToDrive(SaveBackupScope.ALL, null, null) },
                                     enabled = !state.isBusy,
@@ -320,13 +313,13 @@ fun SavesManagerSection(
                                         containerColor = EmuPalette.SecondaryButtonBg,
                                         contentColor = EmuPalette.TextPrimary
                                     )
-                                ) { Text("Subir todo a Google Drive") }
+                                ) { Text(stringResource(R.string.saves_btn_backup_all_drive)) }
                                 OutlinedButton(
                                     onClick = { onShareZip(SaveBackupScope.ALL, null, null) },
                                     enabled = !state.isBusy,
                                     shape = RoundedCornerShape(24.dp),
                                     border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                                ) { Text("Compartir todo") }
+                                ) { Text(stringResource(R.string.saves_btn_share_all)) }
                             }
                         }
                     }
@@ -341,7 +334,11 @@ fun SavesManagerSection(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DarkFilterPill("Todos", selected = selectedEmulatorFilter == "all", onClick = { selectedEmulatorFilter = "all" })
+                    DarkFilterPill(
+                        label = stringResource(R.string.common_all),
+                        selected = selectedEmulatorFilter == "all",
+                        onClick = { selectedEmulatorFilter = "all" }
+                    )
                     groups.forEach { g ->
                         DarkFilterPill(
                             label = "${g.emulatorId} (${g.totalFiles})",
@@ -363,7 +360,7 @@ fun SavesManagerSection(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "Elige tu almacenamiento arriba y pulsa \"Buscar mis partidas\" para ver qué emuladores tienen saves listos para respaldar.",
+                        stringResource(R.string.saves_empty_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary,
                         modifier = Modifier.padding(16.dp)
@@ -387,7 +384,7 @@ fun SavesManagerSection(
         if (state.localSaveBackups.isNotEmpty()) {
             item {
                 Text(
-                    "Respaldos guardados en tu dispositivo (${state.localSaveBackups.size})",
+                    stringResource(R.string.saves_local_backups_title, state.localSaveBackups.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = EmuPalette.TextPrimary
@@ -428,13 +425,13 @@ fun SavesManagerSection(
                                 shape = RoundedCornerShape(20.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                            ) { Text("Restaurar") }
+                            ) { Text(stringResource(R.string.common_restore)) }
                             OutlinedButton(
                                 onClick = { onShareLocalBackup(backup) },
                                 shape = RoundedCornerShape(20.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                            ) { Text("Compartir") }
+                            ) { Text(stringResource(R.string.common_share)) }
                         }
                     }
                 }
@@ -475,9 +472,9 @@ private fun EmulatorSaveGroupCard(
                     )
                     Text(
                         if (group.totalFiles > 0) {
-                            "${group.totalFiles} archivo(s) de partida · ${formatBytes(group.totalBytes)}"
+                            stringResource(R.string.saves_group_files_meta, group.totalFiles, formatBytes(group.totalBytes))
                         } else {
-                            "Sin partidas detectadas todavía"
+                            stringResource(R.string.saves_group_no_files)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = EmuPalette.TextSecondary
@@ -492,7 +489,7 @@ private fun EmulatorSaveGroupCard(
                     )
                 ) {
                     Text(
-                        text = if (isDirect) "Respaldo directo" else "Requiere exportar desde la app",
+                        text = if (isDirect) stringResource(R.string.saves_badge_direct) else stringResource(R.string.saves_badge_manual_export),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isDirect) EmuPalette.BadgeGreenText else EmuPalette.BadgeAmberText,
@@ -505,7 +502,6 @@ private fun EmulatorSaveGroupCard(
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = EmuPalette.BadgeAmberText)
             }
 
-            // Acciones exclusivamente POR EMULADOR (sin botones por juego)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (group.totalFiles > 0) {
                     Button(
@@ -517,7 +513,7 @@ private fun EmulatorSaveGroupCard(
                             containerColor = EmuPalette.AccentBlue,
                             contentColor = EmuPalette.AccentBlueDarkText
                         )
-                    ) { Text("Guardar en Local", fontWeight = FontWeight.SemiBold) }
+                    ) { Text(stringResource(R.string.saves_btn_save_local), fontWeight = FontWeight.SemiBold) }
                     OutlinedButton(
                         onClick = { onExportToDrive(SaveBackupScope.BY_EMULATOR, group.emulatorId, null) },
                         enabled = !isBusy,
@@ -528,14 +524,14 @@ private fun EmulatorSaveGroupCard(
                             containerColor = EmuPalette.SecondaryButtonBg,
                             contentColor = EmuPalette.TextPrimary
                         )
-                    ) { Text("Subir a Google Drive") }
+                    ) { Text(stringResource(R.string.saves_btn_upload_drive)) }
                     OutlinedButton(
                         onClick = { onShareZip(SaveBackupScope.BY_EMULATOR, group.emulatorId, null) },
                         enabled = !isBusy,
                         shape = RoundedCornerShape(24.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                    ) { Text("Compartir") }
+                    ) { Text(stringResource(R.string.common_share)) }
                 }
                 if (!isDirect && group.packageId != null) {
                     OutlinedButton(
@@ -543,7 +539,7 @@ private fun EmulatorSaveGroupCard(
                         shape = RoundedCornerShape(24.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                    ) { Text("Abrir emulador") }
+                    ) { Text(stringResource(R.string.btn_open_emulator)) }
                 }
             }
         }

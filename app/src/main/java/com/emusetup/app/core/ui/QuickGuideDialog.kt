@@ -27,24 +27,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.emusetup.app.R
 
 private data class GuideStepItem(
     val stepNumber: Int,
     val title: String,
     val description: String,
     val shortcutLabel: String,
-    val targetTabIndex: Int? = null, // null = abrir Configuración
+    val targetTabIndex: Int? = null,
     val opensSettings: Boolean = false
 )
 
 /**
  * Guía interactiva paso a paso en orden recomendado de instalación, configuración y prueba,
- * con accesos directos (shortcuts) a cada sección de la app.
+ * con accesos directos (shortcuts) a cada sección de la app. Localizada en ES / EN.
  */
 @Composable
 fun QuickGuideDialog(
@@ -55,58 +57,58 @@ fun QuickGuideDialog(
     val steps = listOf(
         GuideStepItem(
             stepNumber = 1,
-            title = "Inicio · Permisos y pantalla",
-            description = "Activa el permiso de archivos (para crear tus carpetas) y el de instalar apps. Luego confirma si tu consola tiene 1 o 2 pantallas físicas para elegir las versiones correctas.",
-            shortcutLabel = "Quedarme en Inicio",
+            title = stringResource(R.string.guide_step1_title),
+            description = stringResource(R.string.guide_step1_desc),
+            shortcutLabel = stringResource(R.string.guide_step1_btn),
             targetTabIndex = 0
         ),
         GuideStepItem(
             stepNumber = 2,
-            title = "Carpetas · Elegir memoria y crear estructura",
-            description = "Selecciona Memoria interna o tarjeta microSD y pulsa \"Crear carpetas de emulación\". Esto crea las carpetas de juegos (ROMs), BIOS, partidas y respaldos sin borrar nada que ya tengas.",
-            shortcutLabel = "Ir a Carpetas",
+            title = stringResource(R.string.guide_step2_title),
+            description = stringResource(R.string.guide_step2_desc),
+            shortcutLabel = stringResource(R.string.guide_step2_btn),
             targetTabIndex = 1
         ),
         GuideStepItem(
             stepNumber = 3,
-            title = "Emuladores · Descargar e instalar",
-            description = "Descarga e instala los emuladores que necesites. Puedes cambiar entre vista Cuadrícula o Lista, buscar actualizaciones y abrir cada app desde aquí.",
-            shortcutLabel = "Ir a Emuladores",
+            title = stringResource(R.string.guide_step3_title),
+            description = stringResource(R.string.guide_step3_desc),
+            shortcutLabel = stringResource(R.string.guide_step3_btn),
             targetTabIndex = 2
         ),
         GuideStepItem(
             stepNumber = 4,
-            title = "Mandos · Comprobar controles",
-            description = "Verifica que tu control integrado o mando Bluetooth aparezca conectado. Si usas 2 mandos, aquí puedes elegir cuál será el Jugador 1 antes de configurar.",
-            shortcutLabel = "Ir a Mandos",
+            title = stringResource(R.string.guide_step4_title),
+            description = stringResource(R.string.guide_step4_desc),
+            shortcutLabel = stringResource(R.string.guide_step4_btn),
             targetTabIndex = 3
         ),
         GuideStepItem(
             stepNumber = 5,
-            title = "Configurar · Aplicar ajustes y controles",
-            description = "Ejecuta la configuración guiada: la app ajusta automáticamente lo que Android permite, prepara archivos listos para importar en los asistidos y te da las rutas copiables para los manuales.",
-            shortcutLabel = "Ir a Configurar",
+            title = stringResource(R.string.guide_step5_title),
+            description = stringResource(R.string.guide_step5_desc),
+            shortcutLabel = stringResource(R.string.guide_step5_btn),
             targetTabIndex = 4
         ),
         GuideStepItem(
             stepNumber = 6,
-            title = "BIOS / Keys · Revisar antes de jugar",
-            description = "Cuando copies tus propios archivos de sistema/BIOS en tus carpetas, usa esta pestaña para comprobar si están completos y correctos antes de probar tus juegos.",
-            shortcutLabel = "Ir a BIOS / Keys",
+            title = stringResource(R.string.guide_step6_title),
+            description = stringResource(R.string.guide_step6_desc),
+            shortcutLabel = stringResource(R.string.guide_step6_btn),
             targetTabIndex = 5
         ),
         GuideStepItem(
             stepNumber = 7,
-            title = "Saves · Respaldar y restaurar partidas",
-            description = "Cuando ya estés jugando, respalda tus partidas por emulador o todas juntas en una carpeta local, en tu Google Drive o compartiendo el archivo ZIP.",
-            shortcutLabel = "Ir a Saves",
+            title = stringResource(R.string.guide_step7_title),
+            description = stringResource(R.string.guide_step7_desc),
+            shortcutLabel = stringResource(R.string.guide_step7_btn),
             targetTabIndex = 6
         ),
         GuideStepItem(
             stepNumber = 8,
-            title = "Configuración (Engrane) · Actualizar app y soporte",
-            description = "Desde el engrane arriba a la derecha puedes actualizar Emu Setup (About → Versión, con opción Beta) y consultar registros o diagnósticos técnicos (Developer).",
-            shortcutLabel = "Abrir Configuración",
+            title = stringResource(R.string.guide_step8_title),
+            description = stringResource(R.string.guide_step8_desc),
+            shortcutLabel = stringResource(R.string.guide_step8_btn),
             opensSettings = true
         )
     )
@@ -134,13 +136,13 @@ fun QuickGuideDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Guía paso a paso de Emu Setup",
+                            text = stringResource(R.string.guide_title),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = EmuPalette.TextPrimary
                         )
                         Text(
-                            text = "Sigue este orden para instalar, configurar y probar tu consola sin perderte.",
+                            text = stringResource(R.string.guide_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = EmuPalette.TextSecondary
                         )
@@ -151,7 +153,7 @@ fun QuickGuideDialog(
                         shape = RoundedCornerShape(20.dp),
                         border = BorderStroke(1.dp, EmuPalette.BorderStrong)
                     ) {
-                        Text("Cerrar")
+                        Text(stringResource(R.string.common_close))
                     }
                 }
 
@@ -216,7 +218,11 @@ fun QuickGuideDialog(
                                         contentColor = EmuPalette.AccentBlueDarkText
                                     )
                                 ) {
-                                    Text(step.shortcutLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        step.shortcutLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
                         }

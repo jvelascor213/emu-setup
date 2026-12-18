@@ -67,6 +67,8 @@ import com.emusetup.app.core.bios.BiosCheckResult
 import com.emusetup.app.core.bios.BiosCheckStatus
 import com.emusetup.app.core.config.EmulatorExecutionStatus
 import com.emusetup.app.core.config.EmulatorTierSummary
+import com.emusetup.app.core.i18n.AppLanguage
+import com.emusetup.app.core.i18n.ProvideAppLanguage
 import com.emusetup.app.core.manifest.VariantResolution
 import com.emusetup.app.core.manifest.VersionCompatibilityStatus
 import com.emusetup.app.core.saves.LocalSaveBackupItem
@@ -122,6 +124,93 @@ fun CoreMainScreen(
     onCopyToClipboard: (label: String, text: String) -> Unit,
     onRestoreBackup: (BackupMetadata) -> Unit,
     onExportLogs: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit = {},
+    phase0Content: @Composable () -> Unit
+) {
+    ProvideAppLanguage(language = state.appLanguage) {
+        CoreMainScreenContent(
+            state = state,
+            onRefresh = onRefresh,
+            onRequestManageStorage = onRequestManageStorage,
+            onRequestInstallPackages = onRequestInstallPackages,
+            onDualConfirmChange = onDualConfirmChange,
+            onAzaharGooglePlayChange = onAzaharGooglePlayChange,
+            onIncludeOptionalChange = onIncludeOptionalChange,
+            onResolveRelease = onResolveRelease,
+            onEnqueueDownload = onEnqueueDownload,
+            onInstallVerifiedApk = onInstallVerifiedApk,
+            onConfirmUninstall = onConfirmUninstall,
+            onLaunchEmulator = onLaunchEmulator,
+            onSelectVolume = onSelectVolume,
+            onBuildEmulationTree = onBuildEmulationTree,
+            onGenerateStagedConfigs = onGenerateStagedConfigs,
+            onApplyTieredConfiguration = onApplyTieredConfiguration,
+            onRefreshControllers = onRefreshControllers,
+            onSetPreferredPlayer1 = onSetPreferredPlayer1,
+            onRunBiosVerification = onRunBiosVerification,
+            onRefreshSaves = onRefreshSaves,
+            onEnsureOrderedSaveFolders = onEnsureOrderedSaveFolders,
+            onPickCustomSaveDir = onPickCustomSaveDir,
+            onClearCustomSaveDir = onClearCustomSaveDir,
+            onExportSavesLocal = onExportSavesLocal,
+            onExportSavesToDrive = onExportSavesToDrive,
+            onShareSavesZip = onShareSavesZip,
+            onImportSavesFromPicker = onImportSavesFromPicker,
+            onImportLocalSaveBackup = onImportLocalSaveBackup,
+            onShareLocalSaveBackup = onShareLocalSaveBackup,
+            onSelfUpdateUrlChange = onSelfUpdateUrlChange,
+            onAllowBetaSelfUpdatesChange = onAllowBetaSelfUpdatesChange,
+            onCheckSelfUpdate = onCheckSelfUpdate,
+            onInstallSelfUpdate = onInstallSelfUpdate,
+            onCopyToClipboard = onCopyToClipboard,
+            onRestoreBackup = onRestoreBackup,
+            onExportLogs = onExportLogs,
+            onLanguageChange = onLanguageChange,
+            phase0Content = phase0Content
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CoreMainScreenContent(
+    state: CoreUiState,
+    onRefresh: () -> Unit,
+    onRequestManageStorage: () -> Unit,
+    onRequestInstallPackages: () -> Unit,
+    onDualConfirmChange: (TriState) -> Unit,
+    onAzaharGooglePlayChange: (Boolean) -> Unit,
+    onIncludeOptionalChange: (Boolean) -> Unit,
+    onResolveRelease: (emulatorId: String, checkLatest: Boolean) -> Unit,
+    onEnqueueDownload: (emulatorId: String) -> Unit,
+    onInstallVerifiedApk: (emulatorId: String) -> Unit,
+    onConfirmUninstall: (emulatorId: String, packageId: String) -> Unit,
+    onLaunchEmulator: (packageId: String) -> Unit,
+    onSelectVolume: (StorageVolumeRecord) -> Unit,
+    onBuildEmulationTree: () -> Unit,
+    onGenerateStagedConfigs: () -> Unit,
+    onApplyTieredConfiguration: () -> Unit,
+    onRefreshControllers: () -> Unit,
+    onSetPreferredPlayer1: (descriptor: String) -> Unit,
+    onRunBiosVerification: () -> Unit,
+    onRefreshSaves: () -> Unit,
+    onEnsureOrderedSaveFolders: () -> Unit,
+    onPickCustomSaveDir: () -> Unit,
+    onClearCustomSaveDir: () -> Unit,
+    onExportSavesLocal: (scope: SaveBackupScope, emulatorId: String?, gameId: String?) -> Unit,
+    onExportSavesToDrive: (scope: SaveBackupScope, emulatorId: String?, gameId: String?) -> Unit,
+    onShareSavesZip: (scope: SaveBackupScope, emulatorId: String?, gameId: String?) -> Unit,
+    onImportSavesFromPicker: () -> Unit,
+    onImportLocalSaveBackup: (LocalSaveBackupItem) -> Unit,
+    onShareLocalSaveBackup: (LocalSaveBackupItem) -> Unit,
+    onSelfUpdateUrlChange: (String) -> Unit,
+    onAllowBetaSelfUpdatesChange: (Boolean) -> Unit,
+    onCheckSelfUpdate: () -> Unit,
+    onInstallSelfUpdate: (SelfUpdateReleaseInfo) -> Unit,
+    onCopyToClipboard: (label: String, text: String) -> Unit,
+    onRestoreBackup: (BackupMetadata) -> Unit,
+    onExportLogs: () -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     phase0Content: @Composable () -> Unit
 ) {
     // Orden lógico de uso: 0 Inicio, 1 Carpetas, 2 Emuladores, 3 Mandos, 4 Configurar, 5 BIOS / Keys, 6 Saves
@@ -147,13 +236,13 @@ fun CoreMainScreen(
     pendingIncompatibleDownload?.let { (emuId, warningText) ->
         AlertDialog(
             onDismissRequest = { pendingIncompatibleDownload = null },
-            title = { Text("Actualización potencialmente incompatible (RF-14)") },
-            text = { Text("$warningText\n\n¿Deseas descargar y verificar igualmente esta versión?") },
+            title = { Text(stringResource(R.string.dialog_incompatible_title)) },
+            text = { Text(stringResource(R.string.dialog_incompatible_body, warningText)) },
             confirmButton = {
                 Button(onClick = {
                     pendingIncompatibleDownload = null
                     onEnqueueDownload(emuId)
-                }) { Text("Continuar igualmente") }
+                }) { Text(stringResource(R.string.dialog_continue_anyway)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingIncompatibleDownload = null }) {
@@ -166,15 +255,13 @@ fun CoreMainScreen(
     pendingMajorSelfUpdate?.let { rel ->
         AlertDialog(
             onDismissRequest = { pendingMajorSelfUpdate = null },
-            title = { Text("Cambio de versión mayor de Emu Setup (RF-14)") },
-            text = {
-                Text("La versión ${rel.tagName} introduce un cambio de versión mayor que puede cambiar el esquema de configuración. Se verificará SHA-256 y certificado antes de instalar.\n\n¿Deseas continuar?")
-            },
+            title = { Text(stringResource(R.string.dialog_major_update_title)) },
+            text = { Text(stringResource(R.string.dialog_major_update_body, rel.tagName)) },
             confirmButton = {
                 Button(onClick = {
                     pendingMajorSelfUpdate = null
                     onInstallSelfUpdate(rel)
-                }) { Text("Descargar e instalar") }
+                }) { Text(stringResource(R.string.dialog_download_and_install)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingMajorSelfUpdate = null }) {
@@ -187,15 +274,13 @@ fun CoreMainScreen(
     pendingRestore?.let { meta ->
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("Confirmar restauración de backup") },
-            text = {
-                Text("Se restaurará ${meta.backupId} sobre ${meta.originalPath} verificando su SHA-256. Si el archivo actual difiere, se creará un respaldo previo automáticamente.")
-            },
+            title = { Text(stringResource(R.string.dialog_restore_backup_title)) },
+            text = { Text(stringResource(R.string.dialog_restore_backup_body, meta.backupId, meta.originalPath)) },
             confirmButton = {
                 Button(onClick = {
                     pendingRestore = null
                     onRestoreBackup(meta)
-                }) { Text("Restaurar") }
+                }) { Text(stringResource(R.string.common_restore)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRestore = null }) {
@@ -239,6 +324,7 @@ fun CoreMainScreen(
         SettingsScreen(
             state = state,
             onClose = { showSettings = false },
+            onLanguageChange = onLanguageChange,
             onExportLogs = onExportLogs,
             onSelfUpdateUrlChange = onSelfUpdateUrlChange,
             onAllowBetaSelfUpdatesChange = onAllowBetaSelfUpdatesChange,
@@ -350,8 +436,14 @@ fun CoreMainScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         MetaPill("v${BuildConfig.VERSION_NAME}", monospace = true)
-                        MetaPill("Descarga directa")
-                        MetaPill(if (state.allowBetaSelfUpdates) "Canal Beta activo" else "Canal Beta opcional")
+                        MetaPill(stringResource(R.string.badge_direct_download))
+                        MetaPill(
+                            if (state.allowBetaSelfUpdates) {
+                                stringResource(R.string.badge_beta_active)
+                            } else {
+                                stringResource(R.string.badge_beta_optional)
+                            }
+                        )
                     }
                 }
 
@@ -532,13 +624,13 @@ private fun HomeWizardSection(
         item {
             DarkSectionCard {
                 Text(
-                    "Bienvenido a Emu Setup",
+                    stringResource(R.string.home_welcome_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = EmuPalette.TextPrimary
                 )
                 Text(
-                    "Sigue las pestañas de arriba hacia abajo (Inicio → Carpetas → Emuladores → Mandos → Configurar → BIOS / Keys → Saves) para preparar tu consola desde cero. Si es tu primera vez, abre la guía interactiva.",
+                    stringResource(R.string.home_welcome_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = EmuPalette.TextSecondary
                 )
@@ -564,7 +656,7 @@ private fun HomeWizardSection(
                             containerColor = EmuPalette.SecondaryButtonBg,
                             contentColor = EmuPalette.TextPrimary
                         )
-                    ) { Text("Ir al Paso 2: Carpetas") }
+                    ) { Text(stringResource(R.string.home_shortcut_folders)) }
                     OutlinedButton(
                         onClick = { onNavigateToTab(2) },
                         shape = RoundedCornerShape(24.dp),
@@ -573,26 +665,28 @@ private fun HomeWizardSection(
                             containerColor = EmuPalette.SecondaryButtonBg,
                             contentColor = EmuPalette.TextPrimary
                         )
-                    ) { Text("Ir a Emuladores") }
+                    ) { Text(stringResource(R.string.home_shortcut_emulators)) }
                 }
             }
         }
 
         item {
             DarkSectionCard {
-                Text("Paso 1 · Permisos necesarios", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
+                Text(stringResource(R.string.home_step1_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
                 Text(
-                    "Activa estos dos permisos para crear tus carpetas de juegos/respaldos e instalar los emuladores que descargues.",
+                    stringResource(R.string.home_step1_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = EmuPalette.TextSecondary
                 )
+                val activeLabel = stringResource(R.string.home_perm_active)
+                val pendingLabel = stringResource(R.string.home_perm_pending)
                 Text(
-                    "• Acceso a archivos y carpetas: ${if (state.permissions.manageExternalStorageGranted) "Activado" else "Pendiente"}",
+                    stringResource(R.string.home_perm_files_status, if (state.permissions.manageExternalStorageGranted) activeLabel else pendingLabel),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.permissions.manageExternalStorageGranted) EmuPalette.BadgeGreenText else EmuPalette.BadgeAmberText
                 )
                 Text(
-                    "• Instalar aplicaciones (emuladores): ${if (state.permissions.requestInstallPackagesGranted) "Activado" else "Pendiente"}",
+                    stringResource(R.string.home_perm_install_status, if (state.permissions.requestInstallPackagesGranted) activeLabel else pendingLabel),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (state.permissions.requestInstallPackagesGranted) EmuPalette.BadgeGreenText else EmuPalette.BadgeAmberText
                 )
@@ -618,17 +712,17 @@ private fun HomeWizardSection(
 
         item {
             DarkSectionCard {
-                Text("Paso 2 · Tipo de consola y pantallas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
+                Text(stringResource(R.string.home_step2_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
                 val p = state.resolvedProfile
                 if (p != null) {
                     Text(
-                        "Consola detectada: ${p.profile.displayName}",
+                        stringResource(R.string.home_detected_console, p.profile.displayName),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodyMedium,
                         color = EmuPalette.AccentBlue
                     )
                     Text(
-                        "Esto define si se muestran emuladores y ajustes para 1 o 2 pantallas.",
+                        stringResource(R.string.home_detected_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary
                     )
@@ -646,7 +740,7 @@ private fun HomeWizardSection(
                         onClick = { onDualConfirmChange(TriState.NO) }
                     )
                     DarkFilterPill(
-                        label = "Detectar automáticamente",
+                        label = stringResource(R.string.home_detect_auto),
                         selected = state.userDualConfirmation == TriState.UNKNOWN,
                         onClick = { onDualConfirmChange(TriState.UNKNOWN) }
                     )
@@ -711,7 +805,7 @@ private fun EmulatorsCatalogSection(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Buscar emulador", color = EmuPalette.TextSecondary) },
+                        placeholder = { Text(stringResource(R.string.emulators_search_placeholder), color = EmuPalette.TextSecondary) },
                         leadingIcon = {
                             Icon(Icons.Default.Search, contentDescription = null, tint = EmuPalette.TextSecondary)
                         },
@@ -727,16 +821,16 @@ private fun EmulatorsCatalogSection(
                         ),
                         modifier = Modifier.width(240.dp)
                     )
-                    DarkFilterPill("Todos", selected = filterMode == 0, onClick = { filterMode = 0 })
-                    DarkFilterPill("Instalados", selected = filterMode == 1, onClick = { filterMode = 1 })
-                    DarkFilterPill("Con actualización", selected = filterMode == 2, onClick = { filterMode = 2 })
+                    DarkFilterPill(stringResource(R.string.common_all), selected = filterMode == 0, onClick = { filterMode = 0 })
+                    DarkFilterPill(stringResource(R.string.emulators_filter_installed), selected = filterMode == 1, onClick = { filterMode = 1 })
+                    DarkFilterPill(stringResource(R.string.emulators_filter_updates), selected = filterMode == 2, onClick = { filterMode = 2 })
                     DarkFilterPill(
-                        label = "Azahar Google Play",
+                        label = stringResource(R.string.emulators_filter_azahar_play),
                         selected = state.useAzaharGooglePlay,
                         onClick = { onAzaharGooglePlayChange(!state.useAzaharGooglePlay) }
                     )
                     DarkFilterPill(
-                        label = "Opcionales",
+                        label = stringResource(R.string.emulators_filter_optional),
                         selected = state.includeOptionalEmulators,
                         onClick = { onIncludeOptionalChange(!state.includeOptionalEmulators) }
                     )
@@ -772,7 +866,7 @@ private fun EmulatorsCatalogSection(
                 item {
                     DarkSectionCard {
                         Text(
-                            "No hay emuladores que coincidan con el filtro actual.",
+                            stringResource(R.string.emulators_empty_filter),
                             style = MaterialTheme.typography.bodyMedium,
                             color = EmuPalette.TextSecondary
                         )
@@ -867,7 +961,11 @@ private fun EmulatorDetailedListCard(
 ) {
     val avatarColor = remember(row.entry.id) { avatarTintFor(row.entry.id) }
     val avatarLetter = remember(row.entry.name) { row.entry.name.firstOrNull()?.toString() ?: "E" }
-    val systemLabel = remember(row.entry.systemIds) { prettySystemName(row.entry.systemIds) }
+    val multiSystemLabel = stringResource(R.string.emulators_system_multisystem)
+    val fallbackSystemLabel = stringResource(R.string.emulators_system_fallback)
+    val systemLabel = remember(row.entry.systemIds, multiSystemLabel, fallbackSystemLabel) {
+        prettySystemName(row.entry.systemIds, multiSystemLabel, fallbackSystemLabel)
+    }
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -912,7 +1010,12 @@ private fun EmulatorDetailedListCard(
                             color = EmuPalette.TextPrimary
                         )
                         Text(
-                            text = "$systemLabel · Evidencia (${row.entry.configTierEvidence.status}): ${row.entry.configTierEvidence.summary}",
+                            text = stringResource(
+                                R.string.emulators_evidence_line,
+                                systemLabel,
+                                row.entry.configTierEvidence.status,
+                                row.entry.configTierEvidence.summary
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = EmuPalette.TextSecondary,
                             maxLines = 2,
@@ -925,11 +1028,23 @@ private fun EmulatorDetailedListCard(
 
                 val isInstalled = row.installedRecord?.installed == true
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MetaPill("Nivel: ${row.entry.configTier}")
+                    MetaPill(stringResource(R.string.emulators_tier_pill, row.entry.configTier))
                     val (pillBg, pillText, pillLabel) = when {
-                        isInstalled && row.showDownloadButton -> Triple(EmuPalette.AccentSelectedBg, EmuPalette.AccentBlue, "Actualización")
-                        isInstalled -> Triple(EmuPalette.BadgeGreenBg, EmuPalette.BadgeGreenText, "Instalada")
-                        else -> Triple(EmuPalette.PillBg, EmuPalette.TextSecondary, "No instalada")
+                        isInstalled && row.showDownloadButton -> Triple(
+                            EmuPalette.AccentSelectedBg,
+                            EmuPalette.AccentBlue,
+                            stringResource(R.string.emulators_status_update)
+                        )
+                        isInstalled -> Triple(
+                            EmuPalette.BadgeGreenBg,
+                            EmuPalette.BadgeGreenText,
+                            stringResource(R.string.emulators_status_installed)
+                        )
+                        else -> Triple(
+                            EmuPalette.PillBg,
+                            EmuPalette.TextSecondary,
+                            stringResource(R.string.emulators_status_not_installed)
+                        )
                     }
                     Surface(
                         shape = RoundedCornerShape(20.dp),
@@ -950,7 +1065,7 @@ private fun EmulatorDetailedListCard(
             when (val vr = row.variantResolution) {
                 is VariantResolution.NoVariantForProfile -> {
                     Text(
-                        "Sin variante para el perfil actual: ${vr.reason}",
+                        stringResource(R.string.emulators_no_variant, vr.reason),
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary
                     )
@@ -960,6 +1075,13 @@ private fun EmulatorDetailedListCard(
                     val inst = row.installedRecord
                     val isInstalled = inst?.installed == true
                     val referenceTag = row.resolvedVersionTag ?: vr.variant.source.pinnedVersion
+                    val notInstalledLabel = stringResource(R.string.emulators_status_not_installed)
+                    val installedSummary = if (isInstalled) {
+                        "${inst?.versionName ?: "?"} (code ${inst?.versionCode ?: "?"})"
+                    } else {
+                        notInstalledLabel
+                    }
+                    val providerSummary = "${vr.variant.source.provider}${vr.variant.source.repo?.let { " ($it)" } ?: ""}"
 
                     // Banda técnica detallada en formato lista
                     Surface(
@@ -973,20 +1095,20 @@ private fun EmulatorDetailedListCard(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Instalada: ${if (isInstalled) "${inst?.versionName ?: "?"} (code ${inst?.versionCode ?: "?"})" else "No instalada"}   |   Referencia: $referenceTag   |   Esquema: ${vr.variant.configSchemaVersion}",
+                                text = stringResource(R.string.emulators_list_meta_line1, installedSummary, referenceTag, vr.variant.configSchemaVersion),
                                 fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = EmuPalette.TextPrimary
                             )
                             Text(
-                                text = "Paquete: ${vr.variant.packageId}   |   Variante: ${vr.variant.variantId}   |   Proveedor: ${vr.variant.source.provider}${vr.variant.source.repo?.let { " ($it)" } ?: ""}",
+                                text = stringResource(R.string.emulators_list_meta_line2, vr.variant.packageId, vr.variant.variantId, providerSummary),
                                 fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = EmuPalette.TextSecondary
                             )
                             row.resolvedDownloadUrl?.let { url ->
                                 Text(
-                                    text = "URL resuelta: $url",
+                                    text = stringResource(R.string.emulators_resolved_url, url),
                                     fontFamily = FontFamily.Monospace,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = EmuPalette.BadgeGreenText,
@@ -996,7 +1118,7 @@ private fun EmulatorDetailedListCard(
                             }
                             if (row.entry.sharedConfigTargetPaths.isNotEmpty()) {
                                 Text(
-                                    text = "Rutas compartidas: ${row.entry.sharedConfigTargetPaths.joinToString()}",
+                                    text = stringResource(R.string.emulators_shared_paths, row.entry.sharedConfigTargetPaths.joinToString()),
                                     fontFamily = FontFamily.Monospace,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = EmuPalette.TextSecondary
@@ -1027,7 +1149,7 @@ private fun EmulatorDetailedListCard(
                     row.persistedState?.let { ps ->
                         if (ps.status != "INSTALLED" && !ps.lastMessage.isNullOrBlank()) {
                             Text(
-                                text = "Estado: ${ps.status} — ${ps.lastMessage}",
+                                text = stringResource(R.string.emulators_persisted_status, ps.status, ps.lastMessage),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (ps.status == "FAILED" || ps.status == "DOWNGRADE_BLOCKED") EmuPalette.BadgeErrorText else EmuPalette.TextSecondary
                             )
@@ -1051,7 +1173,7 @@ private fun EmulatorDetailedListCard(
                             ) {
                                 Icon(EmuIcons.OpenExternal, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Abrir", fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.common_open), fontWeight = FontWeight.SemiBold)
                             }
                         }
                         if (row.showDownloadButton) {
@@ -1071,7 +1193,10 @@ private fun EmulatorDetailedListCard(
                                     contentColor = EmuPalette.AccentBlueDarkText
                                 )
                             ) {
-                                Text(if (isInstalled) "Descargar actualización" else "Descargar", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    if (isInstalled) stringResource(R.string.emulators_btn_download_update) else stringResource(R.string.emulators_btn_download),
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                         when (row.installButtonMode) {
@@ -1083,7 +1208,7 @@ private fun EmulatorDetailedListCard(
                                         containerColor = EmuPalette.BadgeGreenText,
                                         contentColor = EmuPalette.AccentBlueDarkText
                                     )
-                                ) { Text("Instalar APK", fontWeight = FontWeight.SemiBold) }
+                                ) { Text(stringResource(R.string.emulators_btn_install_apk), fontWeight = FontWeight.SemiBold) }
                             }
                             InstallButtonMode.REINSTALL_OR_REPAIR -> {
                                 OutlinedButton(
@@ -1094,7 +1219,7 @@ private fun EmulatorDetailedListCard(
                                         containerColor = EmuPalette.SecondaryButtonBg,
                                         contentColor = EmuPalette.TextPrimary
                                     )
-                                ) { Text("Reinstalar / Reparar") }
+                                ) { Text(stringResource(R.string.emulators_btn_reinstall)) }
                             }
                             InstallButtonMode.NONE -> Unit
                         }
@@ -1110,7 +1235,7 @@ private fun EmulatorDetailedListCard(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Buscar actualización")
+                            Text(stringResource(R.string.emulators_btn_check_update))
                         }
                         if (isInstalled && row.conflictEvaluation?.requiresUninstallConfirmation == true) {
                             OutlinedButton(
@@ -1121,7 +1246,7 @@ private fun EmulatorDetailedListCard(
                                     containerColor = EmuPalette.BadgeErrorBg,
                                     contentColor = EmuPalette.BadgeErrorText
                                 )
-                            ) { Text("Desinstalar (conflicto)") }
+                            ) { Text(stringResource(R.string.emulators_btn_uninstall_conflict)) }
                         }
                     }
                 }
@@ -1144,7 +1269,11 @@ private fun EmulatorShowcaseCard(
 ) {
     val avatarColor = remember(row.entry.id) { avatarTintFor(row.entry.id) }
     val avatarLetter = remember(row.entry.name) { row.entry.name.firstOrNull()?.toString() ?: "E" }
-    val systemLabel = remember(row.entry.systemIds) { prettySystemName(row.entry.systemIds) }
+    val multiSystemLabel = stringResource(R.string.emulators_system_multisystem)
+    val fallbackSystemLabel = stringResource(R.string.emulators_system_fallback)
+    val systemLabel = remember(row.entry.systemIds, multiSystemLabel, fallbackSystemLabel) {
+        prettySystemName(row.entry.systemIds, multiSystemLabel, fallbackSystemLabel)
+    }
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -1198,7 +1327,7 @@ private fun EmulatorShowcaseCard(
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                MetaPill("Nivel: ${row.entry.configTier}")
+                MetaPill(stringResource(R.string.emulators_tier_pill, row.entry.configTier))
             }
 
             when (val vr = row.variantResolution) {
@@ -1210,7 +1339,7 @@ private fun EmulatorShowcaseCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Sin variante para el perfil actual: ${vr.reason}",
+                            stringResource(R.string.emulators_no_variant, vr.reason),
                             style = MaterialTheme.typography.bodySmall,
                             color = EmuPalette.TextSecondary,
                             modifier = Modifier.padding(14.dp)
@@ -1240,12 +1369,16 @@ private fun EmulatorShowcaseCard(
                         ) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = if (isInstalled) "Versión instalada" else "Referencia",
+                                    text = if (isInstalled) {
+                                        stringResource(R.string.emulators_installed_version_label)
+                                    } else {
+                                        stringResource(R.string.emulators_reference_label)
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = EmuPalette.TextSecondary
                                 )
                                 Text(
-                                    text = if (isInstalled) (inst?.versionName ?: "Instalada") else referenceTag,
+                                    text = if (isInstalled) (inst?.versionName ?: stringResource(R.string.emulators_status_installed)) else referenceTag,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = EmuPalette.TextPrimary,
@@ -1270,19 +1403,19 @@ private fun EmulatorShowcaseCard(
                                 isInstalled && row.showDownloadButton -> Quad(
                                     EmuPalette.AccentSelectedBg,
                                     EmuPalette.AccentBlue,
-                                    "Actualización",
+                                    stringResource(R.string.emulators_status_update),
                                     false
                                 )
                                 isInstalled -> Quad(
                                     EmuPalette.BadgeGreenBg,
                                     EmuPalette.BadgeGreenText,
-                                    "Instalada",
+                                    stringResource(R.string.emulators_status_installed),
                                     true
                                 )
                                 else -> Quad(
                                     EmuPalette.PillBg,
                                     EmuPalette.TextSecondary,
-                                    "No instalada",
+                                    stringResource(R.string.emulators_status_not_installed),
                                     false
                                 )
                             }
@@ -1321,9 +1454,9 @@ private fun EmulatorShowcaseCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        MetaPill("Paquete ${vr.variant.packageId}", monospace = true)
-                        MetaPill("Variante ${vr.variant.variantId}", monospace = true)
-                        MetaPill("Origen ${vr.variant.source.provider} · $referenceTag", monospace = true)
+                        MetaPill(stringResource(R.string.emulators_chip_package, vr.variant.packageId), monospace = true)
+                        MetaPill(stringResource(R.string.emulators_chip_variant, vr.variant.variantId), monospace = true)
+                        MetaPill(stringResource(R.string.emulators_chip_source, vr.variant.source.provider, referenceTag), monospace = true)
                     }
 
                     // Avisos de compatibilidad / conflicto / estado persistido cuando aportan información
@@ -1378,7 +1511,7 @@ private fun EmulatorShowcaseCard(
                             ) {
                                 Icon(EmuIcons.OpenExternal, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Abrir", fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.common_open), fontWeight = FontWeight.SemiBold)
                             }
                         }
 
@@ -1400,7 +1533,7 @@ private fun EmulatorShowcaseCard(
                                 )
                             ) {
                                 Text(
-                                    if (isInstalled) "Descargar actualización" else "Descargar",
+                                    if (isInstalled) stringResource(R.string.emulators_btn_download_update) else stringResource(R.string.emulators_btn_download),
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -1416,7 +1549,7 @@ private fun EmulatorShowcaseCard(
                                         contentColor = EmuPalette.AccentBlueDarkText
                                     )
                                 ) {
-                                    Text("Instalar APK", fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.emulators_btn_install_apk), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             InstallButtonMode.REINSTALL_OR_REPAIR -> {
@@ -1429,7 +1562,7 @@ private fun EmulatorShowcaseCard(
                                         contentColor = EmuPalette.TextPrimary
                                     )
                                 ) {
-                                    Text("Reinstalar / Reparar")
+                                    Text(stringResource(R.string.emulators_btn_reinstall))
                                 }
                             }
                             InstallButtonMode.NONE -> Unit
@@ -1447,7 +1580,7 @@ private fun EmulatorShowcaseCard(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Buscar actualización")
+                            Text(stringResource(R.string.emulators_btn_check_update))
                         }
 
                         if (isInstalled && row.conflictEvaluation?.requiresUninstallConfirmation == true) {
@@ -1460,7 +1593,7 @@ private fun EmulatorShowcaseCard(
                                     contentColor = EmuPalette.BadgeErrorText
                                 )
                             ) {
-                                Text("Desinstalar (conflicto)")
+                                Text(stringResource(R.string.emulators_btn_uninstall_conflict))
                             }
                         }
                     }
@@ -1482,8 +1615,8 @@ private fun avatarTintFor(emulatorId: String): Pair<Color, Color> = when (emulat
     else -> Color(0xFF212B3B) to Color(0xFFCBD5E1)
 }
 
-private fun prettySystemName(systemIds: List<String>): String {
-    if (systemIds.size > 2) return "Multi-sistema"
+private fun prettySystemName(systemIds: List<String>, multiSystemLabel: String, fallbackLabel: String): String {
+    if (systemIds.size > 2) return multiSystemLabel
     return systemIds.joinToString(" / ") { id ->
         when (id.lowercase()) {
             "3ds" -> "Nintendo 3DS"
@@ -1495,7 +1628,7 @@ private fun prettySystemName(systemIds: List<String>): String {
             "gba" -> "Game Boy Advance"
             else -> id.uppercase()
         }
-    }.ifBlank { "Emulador" }
+    }.ifBlank { fallbackLabel }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1513,9 +1646,9 @@ private fun FoldersTemplatesBackupsSection(
     ) {
         item {
             DarkSectionCard {
-                Text("1. Elige dónde guardar tus juegos y carpetas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
+                Text(stringResource(R.string.folders_step1_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
                 Text(
-                    "Selecciona tu memoria interna o tarjeta microSD y pulsa \"Crear carpetas de emulación\". Nunca borra ni sobrescribe archivos que ya tengas.",
+                    stringResource(R.string.folders_step1_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = EmuPalette.TextSecondary
                 )
@@ -1528,12 +1661,14 @@ private fun FoldersTemplatesBackupsSection(
                     }
                     Text(eval.message, style = MaterialTheme.typography.bodySmall, color = color)
                 }
+                val internalLabel = stringResource(R.string.common_internal)
+                val microSdLabel = stringResource(R.string.common_microsd)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.availableVolumes.filter { it.directoryPath != null }.forEach { vol ->
                         val selected = state.storageEvaluation?.savedChoice?.volumeRootPath == vol.directoryPath
-                        val freeGb = vol.availableBytes?.let { "%.1f GB libres".format(it / 1_073_741_824.0) } ?: ""
+                        val freeGb = vol.availableBytes?.let { stringResource(R.string.common_free_gb, it / 1_073_741_824.0) } ?: ""
                         DarkFilterPill(
-                            label = "${vol.description} (${if (vol.isPrimary) "Interno" else "microSD"} · $freeGb)",
+                            label = "${vol.description} (${if (vol.isPrimary) internalLabel else microSdLabel} · $freeGb)",
                             selected = selected,
                             onClick = { onSelectVolume(vol) }
                         )
@@ -1546,7 +1681,7 @@ private fun FoldersTemplatesBackupsSection(
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = EmuPalette.AccentBlue, contentColor = EmuPalette.AccentBlueDarkText)
                     ) {
-                        Text("Crear carpetas de emulación", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.folders_btn_create_tree), fontWeight = FontWeight.SemiBold)
                     }
                     OutlinedButton(
                         enabled = state.storageEvaluation?.status == StorageRootStatus.READY,
@@ -1555,12 +1690,17 @@ private fun FoldersTemplatesBackupsSection(
                         border = BorderStroke(1.dp, EmuPalette.BorderStrong),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = EmuPalette.SecondaryButtonBg, contentColor = EmuPalette.TextPrimary)
                     ) {
-                        Text("Preparar archivos de configuración")
+                        Text(stringResource(R.string.folders_btn_prepare_configs))
                     }
                 }
                 state.lastTreeBuildResult?.let { tree ->
                     MetaPill(
-                        "Carpetas: ${tree.createdDirs.size} nuevas, ${tree.alreadyExistedDirs.size} ya existían, ${tree.failedDirs.size} errores",
+                        stringResource(
+                            R.string.folders_tree_summary,
+                            tree.createdDirs.size,
+                            tree.alreadyExistedDirs.size,
+                            tree.failedDirs.size
+                        ),
                         monospace = true
                     )
                 }
@@ -1570,7 +1710,7 @@ private fun FoldersTemplatesBackupsSection(
         if (state.lastGeneratedConfigs.isNotEmpty()) {
             item {
                 Text(
-                    "2. Plantillas generadas y validadas (${state.lastGeneratedConfigs.size})",
+                    stringResource(R.string.folders_generated_title, state.lastGeneratedConfigs.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = EmuPalette.TextPrimary
@@ -1586,13 +1726,17 @@ private fun FoldersTemplatesBackupsSection(
                     )
                     if (item.succeeded) {
                         Text(
-                            "OK${if (item.backupCreated != null) " · Backup creado: ${item.backupCreated.backupId}" else ""}",
+                            if (item.backupCreated != null) {
+                                stringResource(R.string.folders_generated_ok_backup, item.backupCreated.backupId)
+                            } else {
+                                stringResource(R.string.folders_generated_ok)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = EmuPalette.BadgeGreenText
                         )
                     } else {
                         Text(
-                            "Error: ${item.errors.joinToString()}",
+                            stringResource(R.string.common_error_prefix, item.errors.joinToString()),
                             style = MaterialTheme.typography.labelSmall,
                             color = EmuPalette.BadgeErrorText
                         )
@@ -1603,9 +1747,9 @@ private fun FoldersTemplatesBackupsSection(
 
         item {
             DarkSectionCard {
-                Text("2. Copias de seguridad de tus configuraciones", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
+                Text(stringResource(R.string.folders_backups_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
                 Text(stringResource(R.string.backup_private_limit_notice), style = MaterialTheme.typography.bodySmall, color = EmuPalette.TextSecondary)
-                MetaPill("Copias guardadas en Emulation/backups/: ${state.backups.size}")
+                MetaPill(stringResource(R.string.folders_backups_count, state.backups.size))
             }
         }
 
@@ -1626,7 +1770,7 @@ private fun FoldersTemplatesBackupsSection(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(backup.backupId, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, color = EmuPalette.TextPrimary)
                         Text(
-                            "Origen: ${backup.originalPath}\nSHA-256: ${backup.sha256.take(16)}...",
+                            stringResource(R.string.folders_backup_meta, backup.originalPath, backup.sha256.take(16)),
                             fontFamily = FontFamily.Monospace,
                             style = MaterialTheme.typography.labelSmall,
                             color = EmuPalette.TextSecondary
@@ -1637,7 +1781,7 @@ private fun FoldersTemplatesBackupsSection(
                         shape = RoundedCornerShape(24.dp),
                         border = BorderStroke(1.dp, EmuPalette.BorderStrong)
                     ) {
-                        Text("Restaurar")
+                        Text(stringResource(R.string.common_restore))
                     }
                 }
             }
@@ -1660,9 +1804,9 @@ private fun ControllersSection(
     ) {
         item {
             DarkSectionCard {
-                Text("Comprueba tus mandos y controles", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
+                Text(stringResource(R.string.controllers_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
                 Text(
-                    "Controles conectados ahora: ${cState.connectedGamepads.size}. El control integrado o cualquier mando Bluetooth/USB aparece aquí automáticamente. Si conectas 2 mandos, puedes elegir cuál será el Jugador 1 y aplicar los controles a tus emuladores.",
+                    stringResource(R.string.controllers_desc, cState.connectedGamepads.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = EmuPalette.TextSecondary
                 )
@@ -1673,7 +1817,7 @@ private fun ControllersSection(
                         border = BorderStroke(1.dp, EmuPalette.BorderStrong),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = EmuPalette.SecondaryButtonBg, contentColor = EmuPalette.TextPrimary)
                     ) {
-                        Text("Buscar controles de nuevo")
+                        Text(stringResource(R.string.controllers_btn_scan))
                     }
                     Button(
                         enabled = cState.player1 != null,
@@ -1681,7 +1825,7 @@ private fun ControllersSection(
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = EmuPalette.AccentBlue, contentColor = EmuPalette.AccentBlueDarkText)
                     ) {
-                        Text("Aplicar controles a configuraciones", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.controllers_btn_apply), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1691,7 +1835,7 @@ private fun ControllersSection(
             item {
                 DarkSectionCard {
                     Text(
-                        "No se detecta ningún mando gamepad/joystick activo en este momento. Conecta uno para generar bindings.",
+                        stringResource(R.string.controllers_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary
                     )
@@ -1700,6 +1844,7 @@ private fun ControllersSection(
         }
 
         items(cState.connectedGamepads, key = { "${it.deviceId}_${it.descriptor}" }) { pad ->
+            val axesLabel = stringResource(R.string.controllers_axes_label)
             DarkSectionCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1707,7 +1852,7 @@ private fun ControllersSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Jugador ${pad.slotIndex + 1} · ${pad.name}",
+                        stringResource(R.string.controllers_player_slot, pad.slotIndex + 1, pad.name),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (pad.slotIndex == 0) EmuPalette.BadgeGreenText else EmuPalette.AccentBlue
@@ -1718,7 +1863,7 @@ private fun ControllersSection(
                             shape = RoundedCornerShape(24.dp),
                             border = BorderStroke(1.dp, EmuPalette.BorderStrong)
                         ) {
-                            Text("Usar como P1")
+                            Text(stringResource(R.string.controllers_btn_use_p1))
                         }
                     }
                 }
@@ -1726,7 +1871,7 @@ private fun ControllersSection(
                     "VID=0x${pad.vendorId.toString(16).padStart(4, '0')} PID=0x${pad.productId.toString(16).padStart(4, '0')} | external=${pad.isExternal}\n" +
                         "Descriptor: ${pad.descriptor}\n" +
                         "Eden GUID: ${pad.edenGuid}\n" +
-                        "Ejes: L=(${pad.axes.leftX},${pad.axes.leftY}) R=(${pad.axes.rightX},${pad.axes.rightY}) Hat=(${pad.axes.hatX},${pad.axes.hatY}) Triggers=(L=${pad.axes.leftTriggerAxis},R=${pad.axes.rightTriggerAxis})",
+                        "$axesLabel: L=(${pad.axes.leftX},${pad.axes.leftY}) R=(${pad.axes.rightX},${pad.axes.rightY}) Hat=(${pad.axes.hatX},${pad.axes.hatY}) Triggers=(L=${pad.axes.leftTriggerAxis},R=${pad.axes.rightTriggerAxis})",
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.labelSmall,
                     color = EmuPalette.TextSecondary
@@ -1737,7 +1882,12 @@ private fun ControllersSection(
         if (cState.hotplugEvents.isNotEmpty()) {
             item {
                 DarkSectionCard {
-                    Text("Eventos hot-plug recientes (${cState.hotplugEvents.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = EmuPalette.TextPrimary)
+                    Text(
+                        stringResource(R.string.controllers_hotplug_title, cState.hotplugEvents.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = EmuPalette.TextPrimary
+                    )
                     cState.hotplugEvents.take(8).forEach { ev ->
                         Text(
                             "${ev.timestampIso} [${ev.eventType}] #${ev.deviceId} ${ev.deviceName ?: ""}",
@@ -1767,16 +1917,13 @@ private fun TieredConfigSummarySection(
         item {
             DarkSectionCard {
                 Text(
-                    "Configurar todos tus emuladores",
+                    stringResource(R.string.config_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = EmuPalette.TextPrimary
                 )
                 Text(
-                    "Pulsa el botón para configurar tus emuladores según lo que permite Android:\n" +
-                        "• Automático: la app escribe y verifica la configuración por ti.\n" +
-                        "• Asistido: dejamos el archivo listo y te mostramos los pasos cortos para cargarlo dentro del emulador.\n" +
-                        "• Manual: te mostramos las rutas exactas con botón Copiar para pegarlas en el emulador.",
+                    stringResource(R.string.config_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = EmuPalette.TextSecondary
                 )
@@ -1785,14 +1932,14 @@ private fun TieredConfigSummarySection(
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = EmuPalette.AccentBlue, contentColor = EmuPalette.AccentBlueDarkText)
                 ) {
-                    Text("Aplicar configuraciones ahora", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.config_btn_apply), fontWeight = FontWeight.SemiBold)
                 }
                 state.lastTieredReport?.let { rep ->
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        MetaPill("Instalados: ${rep.installedCount}/${rep.entries.size}")
-                        MetaPill("AUTO: ${rep.autoConfiguredCount}")
-                        MetaPill("ASISTIDO: ${rep.assistedReadyCount}")
-                        MetaPill("MANUAL: ${rep.manualRequiredCount}")
+                        MetaPill(stringResource(R.string.config_pill_installed, rep.installedCount, rep.entries.size))
+                        MetaPill(stringResource(R.string.config_pill_auto, rep.autoConfiguredCount))
+                        MetaPill(stringResource(R.string.config_pill_assisted, rep.assistedReadyCount))
+                        MetaPill(stringResource(R.string.config_pill_manual, rep.manualRequiredCount))
                     }
                 }
             }
@@ -1818,13 +1965,13 @@ private fun TieredEmulatorSummaryCard(
     onCopyToClipboard: (String, String) -> Unit
 ) {
     val badgeText = when (item.executionStatus) {
-        EmulatorExecutionStatus.CONFIGURED_AUTOMATICALLY -> "Configurado automáticamente"
-        EmulatorExecutionStatus.AUTO_PARTIAL_AND_ASSISTED_READY -> "AUTO (.opt) + Lista para importar"
-        EmulatorExecutionStatus.CONFIG_READY_TO_IMPORT -> "Config lista para importar"
-        EmulatorExecutionStatus.MANUAL_CONFIG_REQUIRED -> "Requiere configuración manual"
-        EmulatorExecutionStatus.NO_VARIANT_FOR_PROFILE -> "Sin variante para este perfil"
-        EmulatorExecutionStatus.SKIPPED_LIMITED_MODE -> "Omitido (modo limitado)"
-        EmulatorExecutionStatus.FAILED -> "Error (no configurado)"
+        EmulatorExecutionStatus.CONFIGURED_AUTOMATICALLY -> stringResource(R.string.config_status_auto)
+        EmulatorExecutionStatus.AUTO_PARTIAL_AND_ASSISTED_READY -> stringResource(R.string.config_status_auto_partial)
+        EmulatorExecutionStatus.CONFIG_READY_TO_IMPORT -> stringResource(R.string.config_status_assisted)
+        EmulatorExecutionStatus.MANUAL_CONFIG_REQUIRED -> stringResource(R.string.config_status_manual)
+        EmulatorExecutionStatus.NO_VARIANT_FOR_PROFILE -> stringResource(R.string.config_status_no_variant)
+        EmulatorExecutionStatus.SKIPPED_LIMITED_MODE -> stringResource(R.string.config_status_limited)
+        EmulatorExecutionStatus.FAILED -> stringResource(R.string.config_status_failed)
     }
     val badgeColor = when (item.executionStatus) {
         EmulatorExecutionStatus.CONFIGURED_AUTOMATICALLY,
@@ -1845,7 +1992,11 @@ private fun TieredEmulatorSummaryCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.emulatorName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = EmuPalette.TextPrimary)
                 Text(
-                    "Nivel: ${item.manifestTier} · ${if (item.installed) "Instalado (${item.installedVersionName ?: "?"})" else "No instalado"}",
+                    if (item.installed) {
+                        stringResource(R.string.config_tier_installed, item.manifestTier, item.installedVersionName ?: "?")
+                    } else {
+                        stringResource(R.string.config_tier_not_installed, item.manifestTier)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = EmuPalette.TextSecondary
                 )
@@ -1856,7 +2007,7 @@ private fun TieredEmulatorSummaryCard(
                     shape = RoundedCornerShape(24.dp),
                     border = BorderStroke(1.dp, EmuPalette.BorderStrong)
                 ) {
-                    Text("Abrir")
+                    Text(stringResource(R.string.common_open))
                 }
             }
         }
@@ -1865,24 +2016,43 @@ private fun TieredEmulatorSummaryCard(
         Text(item.headline, style = MaterialTheme.typography.bodySmall, color = EmuPalette.TextPrimary)
 
         if (item.verifiedWrittenFiles.isNotEmpty()) {
-            Text("Archivos escritos y verificados (${item.verifiedWrittenFiles.size}):", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = EmuPalette.TextPrimary)
+            Text(
+                stringResource(R.string.config_written_files, item.verifiedWrittenFiles.size),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = EmuPalette.TextPrimary
+            )
             item.verifiedWrittenFiles.take(4).forEach { path ->
                 Text("  • $path", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall, color = EmuPalette.TextSecondary)
             }
             if (item.verifiedWrittenFiles.size > 4) {
-                Text("  … y ${item.verifiedWrittenFiles.size - 4} más.", style = MaterialTheme.typography.labelSmall, color = EmuPalette.TextSecondary)
+                Text(
+                    stringResource(R.string.config_written_more, item.verifiedWrittenFiles.size - 4),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = EmuPalette.TextSecondary
+                )
             }
         }
 
         if (item.assistedSteps.isNotEmpty()) {
-            Text("Pasos para completar en el emulador:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = EmuPalette.TextPrimary)
+            Text(
+                stringResource(R.string.config_assisted_steps_title),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = EmuPalette.TextPrimary
+            )
             item.assistedSteps.forEach { step ->
                 Text(step, style = MaterialTheme.typography.bodySmall, color = EmuPalette.TextSecondary)
             }
         }
 
         if (item.manualValues.isNotEmpty()) {
-            Text("Valores y rutas exactas:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = EmuPalette.TextPrimary)
+            Text(
+                stringResource(R.string.config_manual_values_title),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = EmuPalette.TextPrimary
+            )
             item.manualValues.forEach { mv ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1894,14 +2064,14 @@ private fun TieredEmulatorSummaryCard(
                         Text(mv.value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall, color = EmuPalette.TextSecondary)
                     }
                     TextButton(onClick = { onCopyToClipboard(mv.label, mv.value) }) {
-                        Text("Copiar")
+                        Text(stringResource(R.string.common_copy))
                     }
                 }
             }
         }
 
         Text(
-            "Pantalla externa (RF-09): ${item.layoutPlan.summary}",
+            stringResource(R.string.config_external_display, item.layoutPlan.summary),
             style = MaterialTheme.typography.labelSmall,
             color = EmuPalette.TextSecondary
         )
@@ -1915,7 +2085,7 @@ private fun TieredEmulatorSummaryCard(
 
         if (item.errors.isNotEmpty()) {
             item.errors.forEach { err ->
-                Text("Error: $err", style = MaterialTheme.typography.labelSmall, color = EmuPalette.BadgeErrorText)
+                Text(stringResource(R.string.common_error_prefix, err), style = MaterialTheme.typography.labelSmall, color = EmuPalette.BadgeErrorText)
             }
         }
     }
@@ -1929,8 +2099,9 @@ private fun BiosVerificationSection(
     onCopyToClipboard: (label: String, text: String) -> Unit
 ) {
     var selectedSystem by rememberSaveable { mutableStateOf("all") }
+    val allLabel = stringResource(R.string.common_all)
     val systemFilters = listOf(
-        "all" to "Todos",
+        "all" to allLabel,
         "psx" to "PSX",
         "ps2" to "PS2",
         "nds" to "NDS",
@@ -1947,7 +2118,7 @@ private fun BiosVerificationSection(
         item {
             DarkSectionCard {
                 Text(
-                    "Comprobar archivos de sistema (BIOS y keys)",
+                    stringResource(R.string.bios_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = EmuPalette.TextPrimary
@@ -1963,14 +2134,14 @@ private fun BiosVerificationSection(
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = EmuPalette.AccentBlue, contentColor = EmuPalette.AccentBlueDarkText)
                 ) {
-                    Text("Revisar mis archivos", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.bios_btn_check), fontWeight = FontWeight.SemiBold)
                 }
                 state.biosReport?.let { rep ->
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        MetaPill("${rep.validCount} correctos")
-                        MetaPill("${rep.missingRequiredCount} faltantes obligatorios")
-                        MetaPill("${rep.mismatchCount} hash/formato incorrecto")
-                        MetaPill("${rep.unverifiableCount} no verificables (privado)")
+                        MetaPill(stringResource(R.string.bios_pill_valid, rep.validCount))
+                        MetaPill(stringResource(R.string.bios_pill_missing, rep.missingRequiredCount))
+                        MetaPill(stringResource(R.string.bios_pill_mismatch, rep.mismatchCount))
+                        MetaPill(stringResource(R.string.bios_pill_private, rep.unverifiableCount))
                     }
                 }
             }
@@ -1999,7 +2170,7 @@ private fun BiosVerificationSection(
             item {
                 DarkSectionCard {
                     Text(
-                        "Pulsa \"Revisar mis archivos\" para ver qué archivos de BIOS, firmware o keys ya están listos y dónde colocar los que falten.",
+                        stringResource(R.string.bios_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary
                     )
@@ -2025,6 +2196,13 @@ private fun BiosResultCard(
         BiosCheckStatus.HASH_MISMATCH -> EmuPalette.BadgeErrorText
         BiosCheckStatus.UNVERIFIABLE_PRIVATE -> EmuPalette.BadgeAmberText
     }
+    val localizedStatusLabel = when (item.status) {
+        BiosCheckStatus.VALID_PRIMARY -> stringResource(R.string.bios_status_valid_primary)
+        BiosCheckStatus.VALID_ALTERNATIVE -> stringResource(R.string.bios_status_valid_alt)
+        BiosCheckStatus.MISSING -> stringResource(R.string.bios_status_missing)
+        BiosCheckStatus.HASH_MISMATCH -> stringResource(R.string.bios_status_mismatch)
+        BiosCheckStatus.UNVERIFIABLE_PRIVATE -> stringResource(R.string.bios_status_private)
+    }
 
     DarkSectionCard {
         Row(
@@ -2040,14 +2218,14 @@ private fun BiosResultCard(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                item.statusLabel,
+                localizedStatusLabel,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = badgeColor
             )
         }
         Text(
-            if (item.required) "Obligatorio" else "Opcional",
+            if (item.required) stringResource(R.string.bios_required) else stringResource(R.string.bios_optional),
             style = MaterialTheme.typography.labelSmall,
             color = EmuPalette.TextSecondary
         )
@@ -2058,7 +2236,7 @@ private fun BiosResultCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Ruta destino:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = EmuPalette.TextPrimary)
+                Text(stringResource(R.string.bios_target_path), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = EmuPalette.TextPrimary)
                 Text(
                     item.expectedPlacementPath,
                     fontFamily = FontFamily.Monospace,
@@ -2067,11 +2245,11 @@ private fun BiosResultCard(
                 )
             }
             TextButton(onClick = { onCopyToClipboard(item.displayName, item.expectedPlacementPath) }) {
-                Text("Copiar ruta")
+                Text(stringResource(R.string.bios_btn_copy_path))
             }
         }
         Text(
-            "Fuente: ${item.sourceCitation}",
+            stringResource(R.string.bios_source, item.sourceCitation),
             style = MaterialTheme.typography.labelSmall,
             color = EmuPalette.TextSecondary
         )
