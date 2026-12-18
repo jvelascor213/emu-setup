@@ -79,20 +79,25 @@ class CoreMainScreenComposeTest {
             }
         }
 
-        // Modo limitado visible en inicio sin crashear y conmutador Cuadrícula / Lista en Emuladores
-        composeRule.onNodeWithText("Modo limitado activo", substring = true).assertIsDisplayed()
+        // Pantalla principal por defecto: Inicio con aviso de permisos y botón de Guía paso a paso
+        composeRule.onNodeWithText("Bienvenido a Emu Setup").assertIsDisplayed()
+        composeRule.onNodeWithText("Ver guía paso a paso").performClick()
+        composeRule.onNodeWithText("Guía paso a paso de Emu Setup").assertIsDisplayed()
+
+        // Usar shortcut de la guía para saltar directo a Emuladores y probar vista Cuadrícula / Lista
+        composeRule.onNodeWithText("Ir a Emuladores").performClick()
         composeRule.onNodeWithText("Cuadrícula").assertIsDisplayed()
         composeRule.onNodeWithText("Lista").performClick()
         composeRule.onNodeWithText("Cuadrícula").performClick()
 
-        // Navegar a Saves y comprobar gestor de saves + Google Drive SAF
+        // Navegar a Saves y comprobar alcance Por emulador o Todo
         composeRule.onNodeWithText("Saves").performClick()
-        composeRule.onNodeWithText("Gestor de Saves (Juego · Emulador · Todos)").assertIsDisplayed()
+        composeRule.onNodeWithText("Respaldar y restaurar partidas (Por emulador o Todo)").assertIsDisplayed()
 
-        // Navegar a BIOS / Keys y comprobar el aviso de solo lectura / cero fuga
+        // Navegar a BIOS / Keys y comprobar el aviso de privacidad
         composeRule.onNodeWithText("BIOS / Keys").performClick()
-        composeRule.onNodeWithText("Verificador de BIOS, firmware y keys (RF-11)").assertIsDisplayed()
-        composeRule.onNodeWithText("NO incluye, descarga ni enlaza BIOS", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Comprobar archivos de sistema (BIOS y keys)").assertIsDisplayed()
+        composeRule.onNodeWithText("nunca incluye ni descarga BIOS", substring = true).assertIsDisplayed()
 
         // Abrir Configuración mediante el botón de engrane -> Developer (Registro/Diagnóstico) y About (Versión/Actualización)
         composeRule.onNodeWithContentDescription("Configuración").performClick()

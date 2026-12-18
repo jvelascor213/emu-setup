@@ -22,11 +22,12 @@
     <string name="settings_about_version_tab">Versión</string>
     <string name="emulators_view_grid">Cuadrícula</string>
     <string name="emulators_view_list">Lista</string>
-    <string name="saves_drive_saf_hint">Organiza tus backups por juego, emulador o todos. Al pulsar "Google Drive" o "Importar ZIP", Android abre el selector nativo usando la sesión de Google Drive que ya tienes iniciada (sin cuentas de Google Cloud). Antes de sobrescribir cualquier save se crea respaldo previo automático.</string>
-    <string name="bios_privacy_notice">Solo lectura en almacenamiento compartido. Emu Setup NO incluye, descarga ni enlaza BIOS, firmware ni keys. Nunca copia, sube, muestra ni registra en logs el contenido de prod.keys, title.keys, keys.txt ni aes_keys.txt.</string>
+    <string name="btn_open_quick_guide">Ver guía paso a paso</string>
+    <string name="saves_drive_saf_hint">Respalda tus partidas por emulador o todas juntas en carpeta local, en tu Google Drive (usando la sesión abierta de Android) o compartiendo el archivo ZIP.</string>
+    <string name="bios_privacy_notice">Esta herramienta solo revisa si los archivos que copiaste en tus carpetas son correctos o si falta alguno. Emu Setup nunca incluye ni descarga BIOS, juegos ni llaves, y jamás muestra ni guarda el contenido de tus archivos de keys.</string>
     <string name="self_update_beta_label">Opción Beta (incluir pre-releases de GitHub)</string>
     <string name="self_update_beta_desc">Actívalo para descargar versiones beta y pre-releases desde tu repositorio de GitHub.</string>
-    <string name="backup_private_limit_notice">Aviso (RF-12): Emu Setup solo respalda y restaura archivos en almacenamiento compartido. No es posible respaldar configuraciones dentro de Android/data ni /data/data.</string>
+    <string name="backup_private_limit_notice">Nota: solo se pueden respaldar configuraciones guardadas en carpetas compartidas. Las configuraciones privadas dentro de cada app no son accesibles en Android.</string>
 
     <!-- Pestañas -->
     <string name="tab_storage">Almacenamiento</string>
@@ -42,9 +43,9 @@
     <string name="perm_install_desc">Necesario para instalar, actualizar y verificar APKs mediante PackageInstaller con confirmación tuya en cada paso.</string>
     <string name="perm_granted">Concedido</string>
     <string name="perm_denied">Denegado (modo limitado)</string>
-    <string name="perm_limited_banner">Modo limitado activo: algún permiso fue denegado. Puedes inspeccionar el hardware, consultar la matriz y exportar el informe sin errores.</string>
-    <string name="btn_grant_storage">Conceder acceso a archivos</string>
-    <string name="btn_grant_install">Conceder permiso de instalación</string>
+    <string name="perm_limited_banner">Falta activar algún permiso: puedes explorar la app, ver la guía y consultar instrucciones, pero activa ambos permisos en Inicio para descargar, crear carpetas o respaldar partidas.</string>
+    <string name="btn_grant_storage">Activar permiso de archivos</string>
+    <string name="btn_grant_install">Activar permiso para instalar</string>
     <string name="btn_refresh">Actualizar</string>
 
     <!-- Pruebas de Android/data y SAF -->

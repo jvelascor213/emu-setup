@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.emusetup.app.R
 import com.emusetup.app.core.saves.EmulatorSaveGroup
@@ -45,11 +44,10 @@ import com.emusetup.app.core.storage.StorageRootStatus
 import com.emusetup.app.phase0.model.StorageVolumeRecord
 
 /**
- * Sección dedicada de gestión de Saves:
- * - Exportar por Juego | Emulador | Todos en carpetas ordenadas.
- * - Destinos: Carpeta local aparte (SAF o Emulation/saves_backups/EmuSetup_Saves),
- *   Google Drive usando la sesión abierta del dispositivo (SAF), o Compartir de Android.
- * - Importar desde Google Drive o archivo local con verificación SHA-256 y respaldo previo automático.
+ * Sección de gestión de partidas guardadas (Saves):
+ * - Exportar únicamente Por emulador o Todo en carpetas ordenadas.
+ * - Destinos: Carpeta local aparte, Google Drive (sesión abierta vía Android) o Compartir.
+ * - Importar desde Google Drive o archivo local con verificación de integridad y copia de seguridad previa.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -74,18 +72,18 @@ fun SavesManagerSection(
     pendingLocalRestore?.let { item ->
         AlertDialog(
             onDismissRequest = { pendingLocalRestore = null },
-            title = { Text("Confirmar importación de saves") },
+            title = { Text("Restaurar respaldo de partidas") },
             text = {
                 Text(
-                    "Se verificará el SHA-256 de '${item.displayName}' y se restaurarán sus archivos de guardado. " +
-                        "Cualquier save existente será respaldado automáticamente antes en Emulation/backups/saves/."
+                    "Se comprobará que el archivo '${item.displayName}' esté intacto y se copiarán sus partidas a tus carpetas. " +
+                        "Si ya tienes una partida en ese lugar, guardaremos una copia de seguridad automática antes en Emulation/backups/saves/."
                 )
             },
             confirmButton = {
                 Button(onClick = {
                     pendingLocalRestore = null
                     onImportLocalBackup(item)
-                }) { Text("Importar") }
+                }) { Text("Restaurar") }
             },
             dismissButton = {
                 TextButton(onClick = { pendingLocalRestore = null }) {
@@ -105,7 +103,7 @@ fun SavesManagerSection(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Guía clara paso a paso + Selector directo de raíz + Botones principales
+        // 1. Guía sencilla + Selector de almacenamiento + Acciones principales
         item {
             Surface(
                 shape = RoundedCornerShape(20.dp),
@@ -115,13 +113,12 @@ fun SavesManagerSection(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        "Gestor de Saves (Juego · Emulador · Todos)",
+                        "Respaldar y restaurar partidas (Por emulador o Todo)",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = EmuPalette.TextPrimary
                     )
 
-                    // Guía clara y concisa de pasos y botones
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = EmuPalette.InnerPanelBg,
@@ -136,20 +133,20 @@ fun SavesManagerSection(
                                 color = EmuPalette.AccentBlue
                             )
                             Text(
-                                "1. Elige tu raíz de almacenamiento (Interno o microSD) justo abajo.\n" +
-                                    "2. Pulsa \"Escanear saves\" para detectar tus partidas (Azahar, RetroArch, melonDS y carpetas compartidas Emulation/saves/).\n" +
-                                    "3. Exporta por Todos, por Emulador o por Juego eligiendo el destino:\n" +
-                                    "   • Local: guarda el ZIP en carpetas ordenadas (Emulation/saves_backups/EmuSetup_Saves/ y en tu directorio aparte si elegiste uno).\n" +
-                                    "   • Google Drive: abre el selector de Android con tu sesión de Drive ya iniciada; elige carpeta y pulsa Guardar.\n" +
-                                    "   • Compartir: envía el ZIP mediante el menú de Android (Drive, Telegram, Nearby Share, LocalSend, etc.).\n" +
-                                    "4. Para restaurar, usa \"Importar ZIP (Google Drive / Local)\" o \"Importar\" en un backup local. Antes de sobrescribir se valida el SHA-256 y se crea copia de seguridad automática.",
+                                "1. Elige dónde está tu carpeta Emulation (Memoria interna o microSD) justo abajo.\n" +
+                                    "2. Pulsa \"Buscar mis partidas\" para detectar tus saves por emulador.\n" +
+                                    "3. Elige si quieres respaldar TODO junto o solo UN emulador y dónde guardarlo:\n" +
+                                    "   • Guardar en local: crea un archivo ZIP en carpetas ordenadas dentro de tu consola o microSD.\n" +
+                                    "   • Subir a Google Drive: abre el selector de Android usando tu cuenta de Drive ya abierta; elige carpeta y pulsa Guardar.\n" +
+                                    "   • Compartir: envía el respaldo por Telegram, Drive, Nearby Share, LocalSend, etc.\n" +
+                                    "4. Para recuperar partidas, pulsa \"Restaurar desde ZIP (Drive / Local)\" o \"Restaurar\" en un respaldo guardado. Antes de sobrescribir nada, hacemos una copia de seguridad automática.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = EmuPalette.TextSecondary
                             )
                         }
                     }
 
-                    // Paso 1 integrado aquí mismo: Selector de raíz de almacenamiento (Interno / microSD)
+                    // Paso 1: Elegir almacenamiento aquí mismo
                     val eval = state.storageEvaluation
                     val rootReady = eval?.status == StorageRootStatus.READY
                     Surface(
@@ -164,9 +161,9 @@ fun SavesManagerSection(
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = if (rootReady) {
-                                    "Paso 1 · Raíz activa: ${eval?.emulationRootDir?.absolutePath ?: "Emulation/"}"
+                                    "Paso 1 · Almacenamiento elegido: ${eval?.emulationRootDir?.absolutePath ?: "Emulation/"}"
                                 } else {
-                                    "Paso 1 · Selecciona dónde guardar/buscar Emulation/ (requerido antes de escanear):"
+                                    "Paso 1 · Elige tu almacenamiento antes de buscar partidas:"
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
@@ -175,7 +172,7 @@ fun SavesManagerSection(
                             val volumes = state.availableVolumes.filter { it.directoryPath != null }
                             if (volumes.isEmpty()) {
                                 Text(
-                                    "No se detectan volúmenes accesibles. Concede primero el permiso de almacenamiento (MANAGE_EXTERNAL_STORAGE) en Inicio.",
+                                    "Activa primero el permiso de archivos en la pestaña Inicio para ver tu memoria interna y microSD.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = EmuPalette.BadgeAmberText
                                 )
@@ -198,9 +195,9 @@ fun SavesManagerSection(
                         }
                     }
 
-                    // Paso 2 y botones principales con explicación clara
+                    // Paso 2: Botones principales
                     Text(
-                        "Paso 2 · Acciones principales",
+                        "Paso 2 · Buscar o restaurar",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = EmuPalette.TextPrimary
@@ -218,7 +215,7 @@ fun SavesManagerSection(
                                 contentColor = EmuPalette.AccentBlueDarkText
                             )
                         ) {
-                            Text("Escanear saves", fontWeight = FontWeight.SemiBold)
+                            Text("Buscar mis partidas", fontWeight = FontWeight.SemiBold)
                         }
                         OutlinedButton(
                             onClick = onEnsureOrderedSaveFolders,
@@ -230,7 +227,7 @@ fun SavesManagerSection(
                                 contentColor = EmuPalette.TextPrimary
                             )
                         ) {
-                            Text("Crear carpetas ordenadas")
+                            Text("Crear carpetas de saves")
                         }
                         OutlinedButton(
                             onClick = onImportFromPicker,
@@ -242,18 +239,11 @@ fun SavesManagerSection(
                                 contentColor = EmuPalette.BadgeGreenText
                             )
                         ) {
-                            Text("Importar ZIP (Google Drive / Local)")
+                            Text("Restaurar desde ZIP (Drive / Local)")
                         }
                     }
-                    Text(
-                        "• \"Escanear saves\": busca partidas en los emuladores.\n" +
-                            "• \"Crear carpetas ordenadas\": prepara las subcarpetas por emulador en Emulation/saves/ y Emulation/saves_backups/.\n" +
-                            "• \"Importar ZIP\": abre Google Drive o tu almacenamiento para restaurar un respaldo.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EmuPalette.TextSecondary
-                    )
 
-                    // Directorio local aparte (opcional)
+                    // Carpeta adicional opcional
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = EmuPalette.InnerPanelBg,
@@ -262,16 +252,16 @@ fun SavesManagerSection(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                "Directorio local aparte (opcional):",
+                                "Carpeta local extra para respaldos (opcional):",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = EmuPalette.TextPrimary
                             )
                             Text(
                                 text = if (state.customSaveBackupDirUri != null) {
-                                    "Activo: copia ordenada en Emulation/saves_backups/EmuSetup_Saves + espejo en tu directorio aparte."
+                                    "Guardando en Emulation/saves_backups/EmuSetup_Saves y también en tu carpeta extra elegida."
                                 } else {
-                                    "Por defecto: Emulation/saves_backups/EmuSetup_Saves/<emulador>/<juego>/. Pulsa abajo si además quieres copiarlos a otra carpeta o microSD."
+                                    "Por defecto se guardan en Emulation/saves_backups/EmuSetup_Saves/. Puedes elegir otra carpeta aparte si quieres una segunda copia."
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = EmuPalette.TextSecondary
@@ -283,27 +273,27 @@ fun SavesManagerSection(
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                     border = BorderStroke(1.dp, EmuPalette.BorderStrong)
                                 ) {
-                                    Text("Elegir directorio aparte")
+                                    Text("Elegir carpeta extra")
                                 }
                                 if (state.customSaveBackupDirUri != null) {
                                     TextButton(onClick = onClearCustomSaveDir) {
-                                        Text("Usar solo por defecto")
+                                        Text("Quitar carpeta extra")
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Respaldo completo (TODOS)
+                    // Paso 3: Respaldar TODO en 1 toque
                     if (report != null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MetaPill("${report.totalGames} juego(s)")
+                            MetaPill("${report.groups.count { it.totalFiles > 0 }} emulador(es) con partidas")
                             MetaPill("${report.totalFiles} archivo(s)")
                             MetaPill(formatBytes(report.totalBytes), monospace = true)
                         }
                         if (report.totalFiles > 0) {
                             Text(
-                                "Respaldar TODOS los saves detectados:",
+                                "Paso 3 · Respaldar TODAS tus partidas en un solo archivo:",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = EmuPalette.TextPrimary
@@ -320,7 +310,7 @@ fun SavesManagerSection(
                                         containerColor = EmuPalette.AccentBlue,
                                         contentColor = EmuPalette.AccentBlueDarkText
                                     )
-                                ) { Text("Todos → Local", fontWeight = FontWeight.SemiBold) }
+                                ) { Text("Respaldar todo en Local", fontWeight = FontWeight.SemiBold) }
                                 OutlinedButton(
                                     onClick = { onExportToDrive(SaveBackupScope.ALL, null, null) },
                                     enabled = !state.isBusy,
@@ -330,13 +320,13 @@ fun SavesManagerSection(
                                         containerColor = EmuPalette.SecondaryButtonBg,
                                         contentColor = EmuPalette.TextPrimary
                                     )
-                                ) { Text("Todos → Google Drive") }
+                                ) { Text("Subir todo a Google Drive") }
                                 OutlinedButton(
                                     onClick = { onShareZip(SaveBackupScope.ALL, null, null) },
                                     enabled = !state.isBusy,
                                     shape = RoundedCornerShape(24.dp),
                                     border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                                ) { Text("Todos → Compartir") }
+                                ) { Text("Compartir todo") }
                             }
                         }
                     }
@@ -354,7 +344,7 @@ fun SavesManagerSection(
                     DarkFilterPill("Todos", selected = selectedEmulatorFilter == "all", onClick = { selectedEmulatorFilter = "all" })
                     groups.forEach { g ->
                         DarkFilterPill(
-                            label = "${g.emulatorId} (${g.games.size})",
+                            label = "${g.emulatorId} (${g.totalFiles})",
                             selected = selectedEmulatorFilter == g.emulatorId,
                             onClick = { selectedEmulatorFilter = g.emulatorId }
                         )
@@ -363,7 +353,7 @@ fun SavesManagerSection(
             }
         }
 
-        // 3. Grupos por emulador + lista de juegos detectados
+        // 3. Tarjetas por emulador (sin botones por juego)
         if (report == null) {
             item {
                 Surface(
@@ -373,7 +363,7 @@ fun SavesManagerSection(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "Pulsa \"Escanear saves\" para detectar tus partidas por emulador y por juego en almacenamiento compartido.",
+                        "Elige tu almacenamiento arriba y pulsa \"Buscar mis partidas\" para ver qué emuladores tienen saves listos para respaldar.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EmuPalette.TextSecondary,
                         modifier = Modifier.padding(16.dp)
@@ -393,11 +383,11 @@ fun SavesManagerSection(
             }
         }
 
-        // 4. Backups locales recientes
+        // 4. Respaldos locales guardados
         if (state.localSaveBackups.isNotEmpty()) {
             item {
                 Text(
-                    "Backups locales en EmuSetup_Saves (${state.localSaveBackups.size})",
+                    "Respaldos guardados en tu dispositivo (${state.localSaveBackups.size})",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = EmuPalette.TextPrimary
@@ -438,7 +428,7 @@ fun SavesManagerSection(
                                 shape = RoundedCornerShape(20.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                            ) { Text("Importar") }
+                            ) { Text("Restaurar") }
                             OutlinedButton(
                                 onClick = { onShareLocalBackup(backup) },
                                 shape = RoundedCornerShape(20.dp),
@@ -484,7 +474,11 @@ private fun EmulatorSaveGroupCard(
                         color = EmuPalette.TextPrimary
                     )
                     Text(
-                        "${group.games.size} juego(s) · ${group.totalFiles} archivo(s) · ${formatBytes(group.totalBytes)}",
+                        if (group.totalFiles > 0) {
+                            "${group.totalFiles} archivo(s) de partida · ${formatBytes(group.totalBytes)}"
+                        } else {
+                            "Sin partidas detectadas todavía"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = EmuPalette.TextSecondary
                     )
@@ -498,7 +492,7 @@ private fun EmulatorSaveGroupCard(
                     )
                 ) {
                     Text(
-                        text = if (isDirect) "Acceso directo" else "Asistido (Android/data)",
+                        text = if (isDirect) "Respaldo directo" else "Requiere exportar desde la app",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isDirect) EmuPalette.BadgeGreenText else EmuPalette.BadgeAmberText,
@@ -511,7 +505,7 @@ private fun EmulatorSaveGroupCard(
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = EmuPalette.BadgeAmberText)
             }
 
-            // Acciones a nivel EMULADOR
+            // Acciones exclusivamente POR EMULADOR (sin botones por juego)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (group.totalFiles > 0) {
                     Button(
@@ -523,7 +517,7 @@ private fun EmulatorSaveGroupCard(
                             containerColor = EmuPalette.AccentBlue,
                             contentColor = EmuPalette.AccentBlueDarkText
                         )
-                    ) { Text("Emulador → Local", fontWeight = FontWeight.SemiBold) }
+                    ) { Text("Guardar en Local", fontWeight = FontWeight.SemiBold) }
                     OutlinedButton(
                         onClick = { onExportToDrive(SaveBackupScope.BY_EMULATOR, group.emulatorId, null) },
                         enabled = !isBusy,
@@ -534,7 +528,7 @@ private fun EmulatorSaveGroupCard(
                             containerColor = EmuPalette.SecondaryButtonBg,
                             contentColor = EmuPalette.TextPrimary
                         )
-                    ) { Text("Emulador → Drive") }
+                    ) { Text("Subir a Google Drive") }
                     OutlinedButton(
                         onClick = { onShareZip(SaveBackupScope.BY_EMULATOR, group.emulatorId, null) },
                         enabled = !isBusy,
@@ -550,63 +544,6 @@ private fun EmulatorSaveGroupCard(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         border = BorderStroke(1.dp, EmuPalette.BorderStrong)
                     ) { Text("Abrir emulador") }
-                }
-            }
-
-            // Lista POR JUEGO dentro del emulador
-            group.games.forEach { game ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = EmuPalette.InnerPanelBg,
-                    border = BorderStroke(1.dp, EmuPalette.BorderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                game.gameTitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = EmuPalette.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                "${game.files.size} arch · ${formatBytes(game.totalBytes)}",
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = EmuPalette.TextSecondary
-                            )
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(
-                                onClick = { onExportLocal(SaveBackupScope.BY_GAME, group.emulatorId, game.id) },
-                                enabled = !isBusy,
-                                shape = RoundedCornerShape(20.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                            ) { Text("Local", style = MaterialTheme.typography.labelSmall) }
-                            OutlinedButton(
-                                onClick = { onExportToDrive(SaveBackupScope.BY_GAME, group.emulatorId, game.id) },
-                                enabled = !isBusy,
-                                shape = RoundedCornerShape(20.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                            ) { Text("Google Drive", style = MaterialTheme.typography.labelSmall) }
-                            OutlinedButton(
-                                onClick = { onShareZip(SaveBackupScope.BY_GAME, group.emulatorId, game.id) },
-                                enabled = !isBusy,
-                                shape = RoundedCornerShape(20.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                border = BorderStroke(1.dp, EmuPalette.BorderStrong)
-                            ) { Text("Compartir", style = MaterialTheme.typography.labelSmall) }
-                        }
-                    }
                 }
             }
         }
