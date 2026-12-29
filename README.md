@@ -145,6 +145,8 @@ Follow the left navigation rail from top to bottom. You can also open this inter
    - **Manual configuration required (`MANUAL`):** Tap **Copy** next to each exact path/value, tap **Open**, and paste it inside the emulator's settings.
 3. Check the **External display** note on each card for dual-screen layout guidance.
 
+**Turnip drivers (optional).** If you already have a ZIP in `Emulation/drivers/`, check that it supports your Adreno GPU. In emulators with a custom driver option, import it without extracting it. If the game runs worse, switch back to your previous driver. To follow several creators and keep their ZIPs separate, you can use [Driver Driver](https://github.com/chosen-man/driver-driver).
+
 ### Step 6 · BIOS / Keys (Verify Before Playing)
 1. Copy your legally obtained ROMs into `Emulation/roms/<system>/` and your own BIOS/firmware/key files into the folders shown by the app (`Emulation/bios/<system>/`, `Emulation/switch/keys/`, etc.).
 2. Go to the **BIOS / Keys** tab and tap **Check my files**.
@@ -332,6 +334,8 @@ Sigue el menú lateral izquierdo de arriba hacia abajo. También puedes abrir es
    - **Config lista para importar (`ASISTIDO`):** Sigue los pasos numerados en pantalla y pulsa **Abrir** para cargar el archivo desde el emulador.
    - **Requiere configuración manual (`MANUAL`):** Usa el botón **Copiar** junto a cada ruta/valor, pulsa **Abrir** y pégalo en los ajustes del emulador.
 3. Revisa la nota de **Pantalla externa** en cada tarjeta para los ajustes de doble pantalla.
+
+**Drivers Turnip (opcional).** Si ya tienes un ZIP en `Emulation/drivers/`, comprueba que sea compatible con tu GPU Adreno. En los emuladores que lo permitan, impórtalo sin descomprimirlo. Si el juego va peor, vuelve al driver anterior. Para seguir a varios autores y guardar los ZIP por separado, puedes usar [Driver Driver](https://github.com/chosen-man/driver-driver).
 
 ### Paso 6 · BIOS / Keys (Verificar antes de jugar)
 1. Copia tus ROMs legales en `Emulation/roms/<sistema>/` y tus propios archivos de BIOS, firmware o keys en las rutas indicadas (`Emulation/bios/<sistema>/`, `Emulation/switch/keys/`, etc.).
